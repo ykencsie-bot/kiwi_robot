@@ -311,6 +311,7 @@ input[type=file]{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:
 <audio id="voice-player" playsinline webkit-playsinline preload="auto"></audio>
 <input type="file" id="fileCarPng" accept="image/png,image/*">
 <input type="file" id="fileGlb" accept=".glb,.gltf,model/gltf-binary">
+<input type="file" id="fileBackup" accept=".txt,.json,text/plain,application/json">
 <input type="file" id="filePhoto" accept="image/*">
 <input type="file" id="fileOcr" accept="image/*" multiple>
 <input type="file" id="fileCardPhoto" accept="image/*" capture="environment">
@@ -742,7 +743,7 @@ function applySaved(d) {
 // 雲端存檔（只在發布成 Claude 網址時才有；檔案預覽裡 claude.use 不存在就略過）
 // 網址版的本機儲存（localStorage / IndexedDB）常常隔天就被瀏覽器清掉，所以雲端才是真正的存檔。
 // 路徑：data/users/<id>/save（主存檔，不含圖片）＋ data/users/<id>/img_xxx（每張圖片一份，避免超過單份 256KB 上限）
-var Cloud = { db: null, uid: null, ready: false, writing: false, pending: false, imgs: {} };
+var Cloud = { db: null, uid: null, ready: false, writing: false, pending: false, imgs: {}, lastAt: 0, tries: 0, notify: false };
 // 開啟時本機存檔的時間：拿來跟雲端比誰新（開啟後才產生的存檔不算，避免「空白新存檔」蓋掉雲端）
 var Boot = { localAt: S.savedAt || 0 };
 // window.claude 可能在遊戲程式跑完之後才出現，所以等它最多 15 秒
@@ -806,7 +807,7 @@ function cloudInit2() {
         return st ? cloudUnpack(st) : null;
       }).then(function (st) {
         // 讀完雲端之後才開始寫雲端，避免空白存檔先把雲端蓋掉
-        Cloud.ready = true;
+        Cloud.ready = true; Cloud.lastAt = (st && st.savedAt) || 0;
         if (st && typeof st === 'object') {
           var local = JSON.parse(JSON.stringify(S));
           var cloudNewer = (st.savedAt || 0) > Boot.localAt;
@@ -816,24 +817,57 @@ function cloudInit2() {
         }
         diag('☁️ 雲端存檔可用');
         saveNow();
-      }, function (e) { clearTimeout(timer); diag('☁️ 雲端讀取失敗：' + ((e && (e.code || e.message)) || e)); });
+      }, function (e) {
+        clearTimeout(timer); diag('☁️ 雲端讀取失敗：' + ((e && (e.code || e.message)) || e));
+        // 讀不到雲端就過一陣子再試，不然這次開啟期間新增的主題只會存在手機裡
+        if (++Cloud.tries <= 5) setTimeout(cloudInit2, 15000 * Cloud.tries); else toast('⚠️ 雲端存檔連不上，請記得用「備份 / 還原」存一份', 4000);
+      });
     });
   }).catch(function (e) { diag('☁️ 雲端存檔不可用：' + ((e && e.message) || e)); });
+}
+// 寫雲端之前先讀一次：如果別的裝置／分頁剛寫過（例如另一支手機匯入了新主題），先把它的主題合併進來，避免互相蓋掉
+function absorbRemote() {
+  return cloudDoc('save').get().then(function (snap) {
+    var d = snapData(snap), st = null;
+    if (d && d.json) { try { st = JSON.parse(d.json); } catch (e) { st = null; } }
+    if (!st || (st.savedAt || 0) <= Cloud.lastAt) return;
+    var have = {}; (S.customThemes || []).forEach(function (t) { if (t) have[t.id] = 1; });
+    var extra = { customThemes: (st.customThemes || []).filter(function (t) { return t && t.id && !have[t.id]; }), deletedThemes: st.deletedThemes || [] };
+    return cloudUnpack(extra).then(function (x) {
+      var n = (S.customThemes || []).length;
+      var m = mergeSaves({ customThemes: S.customThemes || [], deletedThemes: S.deletedThemes || [] }, x);
+      S.customThemes = m.customThemes; S.deletedThemes = m.deletedThemes;
+      if (S.customThemes.length !== n) {
+        if (/^c\d/.test(S.themeId) && !S.customThemes.some(function (t) { return t.id === S.themeId; })) S.themeId = 'vehicles';
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {}
+        try { renderThemes(); } catch (e) {}
+        diag('☁️ 從其他裝置同步了自訂主題');
+      }
+    });
+  }, function (e) { diag('☁️ 寫入前讀取失敗：' + ((e && (e.code || e.message)) || e)); });
 }
 function cloudSave() {
   if (!Cloud.ready) return;
   if (Cloud.writing) { Cloud.pending = true; return; }
   Cloud.writing = true; Cloud.pending = false;
-  var p; try { p = cloudPack(); } catch (e) { Cloud.writing = false; diag('☁️ 雲端打包失敗：' + (e && e.message)); return; }
-  var keys = Object.keys(p.up), savedAt = S.savedAt || Date.now();
-  if (p.json.length > 250000) diag('⚠️ 雲端存檔太大（' + Math.round(p.json.length / 1024) + 'KB），可能存不進去');
-  // 圖片一張一張存（每張一份），最後再存主存檔
-  var chain = Promise.resolve();
-  keys.forEach(function (k) {
-    chain = chain.then(function () { return cloudDoc(k).set({ d: p.up[k] }).then(function () { Cloud.imgs[k] = 1; }, function (e) { diag('☁️ 圖片上傳失敗：' + ((e && (e.code || e.message)) || e)); }); });
-  });
-  chain.then(function () { return cloudDoc('save').set({ json: p.json, savedAt: savedAt }); })
-    .then(function () { Cloud.lastOk = Date.now(); }, function (e) { diag('☁️ 雲端寫入失敗：' + ((e && (e.code || e.message)) || e)); })
+  var savedAt = S.savedAt || Date.now(), p = null;
+  absorbRemote().then(function () {
+    p = cloudPack();
+    if (p.json.length > 250000) diag('⚠️ 雲端存檔太大（' + Math.round(p.json.length / 1024) + 'KB），可能存不進去');
+    // 圖片一張一張存（每張一份），最後再存主存檔
+    var chain = Promise.resolve();
+    Object.keys(p.up).forEach(function (k) {
+      chain = chain.then(function () { return cloudDoc(k).set({ d: p.up[k] }).then(function () { Cloud.imgs[k] = 1; }, function (e) { diag('☁️ 圖片上傳失敗：' + ((e && (e.code || e.message)) || e)); }); });
+    });
+    return chain;
+  }).then(function () { return cloudDoc('save').set({ json: p.json, savedAt: savedAt }); })
+    .then(function () {
+      Cloud.lastOk = Date.now(); Cloud.lastAt = Math.max(Cloud.lastAt, savedAt);
+      if (Cloud.notify) { Cloud.notify = false; toast('☁️ 已存到雲端，換手機或隔天打開都還在', 2500); }
+    }, function (e) {
+      diag('☁️ 雲端寫入失敗：' + ((e && (e.code || e.message)) || e));
+      if (Cloud.notify) { Cloud.notify = false; toast('⚠️ 雲端存檔失敗，請到「備份 / 還原」存一份備份', 4000); }
+    })
     .then(function () { Cloud.writing = false; if (Cloud.pending) cloudSave(); });
 }
 // 備份碼：複製到備忘錄，換環境或資料被清掉時貼回來
@@ -842,8 +876,20 @@ function restoreCode(code) {
   code = String(code || '').trim().replace(/^.*?SEE1:/, '');
   var d = JSON.parse(decodeURIComponent(escape(atob(code.replace(/\s+/g, '')))));
   if (!d || typeof d !== 'object' || !Array.isArray(d.customThemes)) throw new Error('bad');
-  if (S.avatarDataUrl && !d.avatarDataUrl) d.avatarDataUrl = S.avatarDataUrl;
+  d = mergeSaves(d, JSON.parse(JSON.stringify(S)));
   d.savedAt = Date.now(); applySaved(d); saveNow();
+}
+// 備份檔：存到「檔案」App（iPhone 會跳出分享選單 → 儲存到檔案），換開啟方式或資料被清掉時拿來還原
+function backupFile() {
+  var code = backupCode(), t = new Date(), stamp = t.getFullYear() + ('0' + (t.getMonth() + 1)).slice(-2) + ('0' + t.getDate()).slice(-2);
+  var name = '極速英語備份-' + stamp + '.txt';
+  var file = null; try { file = new File([code], name, { type: 'text/plain' }); } catch (e) {}
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: name }).then(function () { S.lastBackupAt = Date.now(); save(); return true; }, function () { return false; });
+  try { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([code], { type: 'text/plain' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000); S.lastBackupAt = Date.now(); save(); return Promise.resolve(true); } catch (e) { return Promise.resolve(false); }
+}
+// 請瀏覽器不要自動清掉存檔（Safari 主畫面 App 通常會同意）
+function askPersist() {
+  try { if (!navigator.storage || !navigator.storage.persist) return Promise.resolve(null); return navigator.storage.persisted().then(function (p) { return p || navigator.storage.persist(); }).then(function (ok) { ENV.persist = !!ok; return ok; }, function () { return null; }); } catch (e) { return Promise.resolve(null); }
 }
 // 遊玩時間（每分鐘累計一次，頁面可見時）
 setInterval(function () { if (!document.hidden) { S.playMinutes++; save(); } }, 60000);
@@ -856,7 +902,9 @@ window.addEventListener('unhandledrejection', function (e) { diag('❌ Promise �
 var ENV = (function () {
   var inFrame = false; try { inFrame = window.self !== window.top; } catch (e) { inFrame = true; }
   var ls = false; try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); ls = true; } catch (e) { ls = false; }
-  return { inFrame: inFrame, ls: ls, proto: location.protocol, host: location.host || '(本機檔案)', ua: navigator.userAgent };
+  var standalone = !!(navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
+  var where = /claude|anthropic/.test(location.host) || inFrame ? 'Claude 網址' : standalone ? '主畫面 App' : 'Safari／瀏覽器網頁';
+  return { inFrame: inFrame, ls: ls, proto: location.protocol, host: location.host || '(本機檔案)', ua: navigator.userAgent, standalone: standalone, where: where, persist: null };
 })();
 diag('環境：' + ENV.proto + ' ' + ENV.host + (ENV.inFrame ? ' · 在預覽框(iframe)內' : '') + ' · 存檔' + (ENV.ls ? 'OK' : '不可用'));
 
@@ -3200,10 +3248,15 @@ var ACTIONS = {
   },
   'open-backup': function () {
     openModal('💾 備份 / 還原進度', '<p class="sub">自訂主題、星星和車庫都存在這支手機裡。' + (ENV.ls ? '' : '<b style="color:#ffd56b">目前這個開啟方式不能存檔，關掉就會不見。</b>') + '為了保險，可以把「備份碼」複製到備忘錄；之後資料不見時，貼回來就能還原。</p>' +
-      '<button class="big-btn gold" data-action="backup-copy">📋 複製備份碼</button>' +
+      '<p class="sub" style="color:#ffd56b">⚠️ 每種開啟方式（Safari 網頁、主畫面 App、Claude 網址）的存檔是<b>分開的</b>，在一個地方匯入的主題，另一個地方看不到。目前是：<b>' + esc(ENV.where) + '</b>，自訂主題 ' + (S.customThemes || []).length + ' 個' + (S.lastBackupAt ? '，上次備份 ' + new Date(S.lastBackupAt).toLocaleDateString() : '，還沒備份過') + '。</p>' +
+      '<div class="row"><button class="big-btn gold" data-action="backup-file">💾 存成備份檔</button><button class="big-btn green" data-action="backup-file-restore">📂 用備份檔還原</button></div>' +
+      '<button class="big-btn" data-action="backup-copy">📋 複製備份碼</button>' +
       '<textarea class="field" id="bkCode" rows="4" style="width:100%;margin-top:10px;font-size:13px" placeholder="把之前複製的備份碼貼在這裡"></textarea>' +
       '<button class="big-btn green" data-action="backup-restore">♻️ 用備份碼還原</button><p class="tiny" id="bkOut"></p>');
   },
+  'backup-file': function () { backupFile().then(function (ok) { var o = $('bkOut'); if (o) o.textContent = ok ? '✅ 已存好備份檔（iPhone 請選「儲存到檔案」）' : '沒有存成功，可以改用「複製備份碼」'; }); },
+  'backup-file-restore': function () { $('fileBackup').click(); },
+  'backup-file-later': function () { closeModal(); },
   'backup-copy': function () {
     var code = backupCode(), box = $('bkCode');
     var done = function () { $('bkOut').textContent = '✅ 已複製！請貼到「備忘錄」保存（約 ' + Math.round(code.length / 1024) + ' KB）'; };
@@ -3220,10 +3273,14 @@ var ACTIONS = {
     var name = ($('ocrName').value || '').trim() || ('我的繪本 ' + ((S.customThemes || []).length + 1));
     var id = 'c' + Date.now(); S.customThemes.push({ id: id, name: name, en: 'My Book', emo: '📚', custom: true, words: ws }); S.themeId = id; var okSave = saveNow(); renderThemes();
     closeModal(); cheer(); toast('📚 已匯入「' + esc(name) + '」' + ws.length + ' 個單字' + (okSave ? '，已存檔' : '（這個環境不能存檔，請用「備份碼」保存）'), 3500); $('themes').scrollIntoView({ behavior: 'smooth' });
+    askPersist(); if (Cloud.ready) Cloud.notify = true;
+    // 沒有雲端存檔的開啟方式（GitHub 網址、主畫面 App）：提醒存一份備份檔，免得 Safari 清掉資料
+    if (!Cloud.ready) setTimeout(function () { openModal('💾 要順便存一份備份嗎？', '<p class="sub">這個開啟方式（' + esc(ENV.where) + '）的資料只存在這支手機的瀏覽器裡，Safari 有時會自動清掉。存一份備份檔到「檔案」App，主題不見時就能還原。</p><div class="row"><button class="big-btn gold" data-action="backup-file">💾 存成備份檔</button><button class="big-btn" data-action="backup-file-later">先不用</button></div><p class="tiny" id="bkOut"></p>'); }, 1200);
   },
   'reset-ask': function (el) {
     if (el.getAttribute('data-confirm') !== '1') { el.setAttribute('data-confirm', '1'); el.textContent = '⚠️ 再按一次確認重設（星星、車庫、自訂主題全部清空）'; return; }
-    try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload();
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    idbOpen().then(function (db) { try { if (db) db.transaction('kv', 'readwrite').objectStore('kv').delete(SAVE_KEY); } catch (e) {} setTimeout(function () { location.reload(); }, 300); });
   }
 };
 document.addEventListener('click', function (e) {
@@ -3301,6 +3358,13 @@ function loadBuiltinGlb(key, quiet) {
   if (!quiet) garageOut('<p class="note">⏳ 解壓縮 ' + esc(d.name) + '…</p>');
   return builtinGlbBlob(key).then(function (blob) { return loadGlbBlob(blob, d.name, quiet); }).then(function () { S.glbPick = key; save(); if (!quiet) { cheer(); speak(d.say); } }, function (err) { S.glbPick = null; save(); if (!quiet && err) garageOut('<p class="note">❌ ' + esc(err.message || err) + '</p>'); });
 }
+$('fileBackup').addEventListener('change', function (e) {
+  var f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  var rd = new FileReader();
+  rd.onload = function () { try { restoreCode(String(rd.result || '')); closeModal(); cheer(); toast('♻️ 已從備份檔還原！自訂主題 ' + (S.customThemes || []).length + ' 個', 3000); } catch (err) { toast('❌ 這個檔案不是正確的備份檔'); } };
+  rd.onerror = function () { toast('❌ 讀不到這個檔案'); };
+  rd.readAsText(f);
+});
 $('fileGlb').addEventListener('change', function (e) {
   var f = e.target.files[0]; e.target.value = ''; if (!f || !App._3d) return;
   loadGlbBlob(f, f.name.replace(/\.glb$/i, '')).then(function () { S.glbPick = null; save(); cheer(); }, function () {});
@@ -3311,6 +3375,7 @@ loadVoicePack();
 if (!carUnlocked(carById(S.carId))) S.carId = 'roma';
 renderHUD(); renderCarGrid(); updateShowLabel(); renderWashTools(); renderThemes();
 restoreFromIdb();
+askPersist().then(function (ok) { diag('💾 開啟方式：' + ENV.where + ' · 永久儲存' + (ok ? '已開啟' : ok === false ? '未開啟（瀏覽器可能會清掉）' : '不支援')); });
 cloudInit(); claudeTtsInit();
 $('washCount').textContent = '已洗 ' + (S.washCount || 0) + ' 台';
 Wash.loadCar(carById(S.carId));
