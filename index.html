@@ -584,6 +584,70 @@ var RPG_SCENES = [
       bad: [['We go to bed.', 'I want to visit my bed.', 'Not now! Rocket time! 🛏️'], ['We go in socks.', 'I want to visit the fridge.', 'Socks cannot fly! 🧦']] },
     { q: 'Count down with me!', qa: "Let's count down together!", ok: ['Three, two, one, go!', 'Three, two, one, blast off!'],
       bad: [['One, banana, potato!', 'One, two, potato, cheese!', 'Banana is not a number! 🍌'], ['Go to sleep.', 'Ten, nine, I am hungry!', 'No sleeping! Blast off! 🚀']] }
+  ] },
+  { id: 'playground', name: '歡樂遊樂場', en: 'Playground', emo: '🛝', npc: '🧒', npcName: 'Friend', bg: 'rgba(255,120,200,.16)', rounds: [
+    { q: 'Do you want to play?', qa: 'Hi! Do you want to play with me?', ok: ["Yes, let's play!", "Yes! Let's play on the slide!"],
+      bad: [['No, I am soup.', 'No, I am a bowl of soup.', 'Soup? Haha, you are not soup! 🍲'], ["Let's play in bed.", 'I want to play with my toothbrush.', 'A toothbrush is for your teeth! 🪥']] },
+    { q: 'Who goes first?', qa: 'Who wants to go down the slide first?', ok: ['Me! I go first.', 'Me! I want to go first!'],
+      bad: [['The slide is hungry.', 'The slide wants to eat me!', 'Slides do not eat kids! 😆'], ['I go to Mars.', 'I want to slide to the moon.', 'That is too far! 🌙']] },
+    { q: 'Can you push the swing?', qa: 'Can you push my swing, please?', ok: ['Sure! Hold on tight!', 'Sure! Hold on tight and have fun!'],
+      bad: [['I push the bus.', 'I will push a big school bus.', 'A bus is too heavy! 🚌'], ['No, I am a swing.', 'No, because I am a swing too.', 'Haha! You are not a swing! 😂']] }
+  ] },
+  { id: 'market', name: '超級市場', en: 'Supermarket', emo: '🛒', npc: '👩‍💼', npcName: 'Cashier', bg: 'rgba(120,220,90,.16)', rounds: [
+    { q: 'Can I help you?', qa: 'Hello! Can I help you find something?', ok: ['I need some milk.', 'Yes, I need some milk, please.'],
+      bad: [['I need a dragon.', 'Yes, I need a big green dragon.', 'No dragons here! 🐉'], ['I am a carrot.', 'I am a carrot looking for my family.', 'Carrots cannot talk! 🥕']] },
+    { q: 'How many apples?', qa: 'How many apples do you want?', ok: ['Three apples, please.', 'I want three red apples, please.'],
+      bad: [['Blue apples, please.', 'I want one hundred flying apples.', 'Apples cannot fly! 🍎'], ['Apples are shoes.', 'I want apples in my shoes.', 'Shoes are not for apples! 👟']] },
+    { q: 'That is five dollars.', qa: "That's five dollars, please.", ok: ['Here you are. Thanks!', 'Here you are. Thank you so much!'],
+      bad: [['Here is a rock.', 'Can I pay with a rock?', 'Rocks are not money! 🪨'], ['I pay with hugs.', 'I will pay you with a big hug.', 'Aww! But we need money! 🤗']] }
+  ] },
+  { id: 'zoo', name: '快樂動物園', en: 'Happy Zoo', emo: '🦁', npc: '🐼', npcName: 'Panda Guide', bg: 'rgba(255,170,60,.16)', rounds: [
+    { q: 'What animal is this? 🦁', qa: 'Look! What animal is this? 🦁', ok: ['It is a lion.', 'Wow! It is a big strong lion!'],
+      bad: [['It is a sandwich.', 'It is a big yellow sandwich.', 'A sandwich? It is a lion! 🥪'], ['It is my grandma.', 'It is my grandma in a costume.', 'Haha! Grandma is not a lion! 👵']] },
+    { q: 'What does it eat?', qa: 'Do you know what the lion eats?', ok: ['It eats meat.', 'Yes! The lion eats meat.'],
+      bad: [['It eats cars.', 'The lion eats police cars.', 'Lions do not eat cars! 🚓'], ['It eats ice cream.', 'The lion eats rainbow ice cream.', 'Ice cream? What a silly lion! 🍦']] },
+    { q: 'Look! A tall giraffe!', qa: 'Look over there! Can you see the tall giraffe?', ok: ['Wow! It is tall!', 'Wow! I can see it. It is so tall!'],
+      bad: [['It is very short.', 'No, it is a tiny little mouse.', 'Short? Look up! It is tall! 🦒'], ['I am a giraffe.', 'I am taller than the giraffe.', 'Haha! You are not that tall! 😂']] }
+  ] },
+  { id: 'airport', name: '國際機場', en: 'Airport', emo: '✈️', npc: '🧑‍✈️', npcName: 'Pilot', bg: 'rgba(90,170,255,.18)', rounds: [
+    { q: 'Where are you going?', qa: 'Hello! Where are you flying today?', ok: ['I am going to Japan.', 'I am flying to Japan with my family.'],
+      bad: [['I go to the bathtub.', 'I am flying to my bathtub.', 'A bathtub? Planes cannot go there! 🛁'], ['I am a cloud.', 'I am a fluffy white cloud.', 'You are not a cloud! ☁️']] },
+    { q: 'May I see your ticket?', qa: 'May I see your ticket and passport, please?', ok: ['Yes. Here you are.', 'Yes, here is my ticket and passport.'],
+      bad: [['Here is my cookie.', 'Here is my chocolate cookie.', 'Yum! But I need your ticket! 🍪'], ['My dog ate it.', 'My dog ate my ticket for lunch.', 'Oh no! Bad dog! 🐶']] },
+    { q: 'Please fasten your seatbelt.', qa: 'The plane is taking off. Please fasten your seatbelt.', ok: ['Okay! I am ready.', 'Okay! My seatbelt is on. I am ready!'],
+      bad: [['I want to swim.', 'I want to jump out and swim.', 'No swimming on the plane! 🏊'], ['I fly like a bird.', 'I will fly with my arms.', 'Haha! You are not a bird! 🐦']] }
+  ] },
+  { id: 'party', name: '生日派對', en: 'Birthday Party', emo: '🎂', npc: '🥳', npcName: 'Birthday Kid', bg: 'rgba(255,100,160,.18)', rounds: [
+    { q: 'Welcome to my party!', qa: 'Hi! Thank you for coming to my birthday party!', ok: ['Happy birthday to you!', 'Happy birthday! This gift is for you.'],
+      bad: [['Happy Halloween to you!', 'Happy Halloween! Trick or treat!', 'It is not Halloween! 🎃'], ['Good night, everybody!', 'Good night! I want to go home.', 'The party just started! 🎉']] },
+    { q: 'Do you want cake?', qa: 'Would you like a piece of birthday cake?', ok: ['Yes, please. Thank you!', 'Yes, please! I love chocolate cake.'],
+      bad: [['No, I want socks.', 'No, I want a bowl of socks.', 'Socks? Yuck! Eat cake! 🧦'], ['I eat the candles.', 'I want to eat all the candles.', 'No! Candles are not food! 🕯️']] },
+    { q: 'How old are you?', qa: 'I am six today. How old are you?', ok: ['I am five years old.', 'I am five years old. Happy birthday!'],
+      bad: [['I am one hundred.', 'I am one hundred years old.', 'Haha! You are not a grandpa! 👴'], ['I am a balloon.', 'I am a big red balloon.', 'Pop! You are not a balloon! 🎈']] }
+  ] },
+  { id: 'beach', name: '陽光海灘', en: 'Sunny Beach', emo: '🏖️', npc: '🏄', npcName: 'Surfer', bg: 'rgba(60,200,230,.16)', rounds: [
+    { q: 'It is so sunny!', qa: 'Wow, it is so sunny today! What do you want to do?', ok: ["Let's build a sandcastle!", "Let's build a big sandcastle!"],
+      bad: [["Let's build a snowman!", "Let's build a snowman in the sand!", 'Snow? It is summer! ⛄'], ["Let's eat the sand.", 'I want to eat a bowl of sand.', 'Yuck! Sand is not food! 🏖️']] },
+    { q: 'Put on sunscreen, please.', qa: 'The sun is strong. Please put on your sunscreen.', ok: ['Okay. Thank you!', 'Okay! I will put it on now.'],
+      bad: [['I eat the sunscreen.', 'I will put it on my sandwich.', 'No! It is for your skin! 🥪'], ['The sun is cold.', 'No, the sun is very cold.', 'Cold? It is so hot! ☀️']] },
+    { q: 'Look! A crab!', qa: 'Look over there! Do you see the little crab?', ok: ['Hello, little crab!', 'Yes! Hello, little crab!'],
+      bad: [['It is a car.', 'Yes! It is a fast race car.', 'A car? It is a crab! 🦀'], ['The crab is singing.', 'The crab is singing a song.', 'Crabs cannot sing! 🎵']] }
+  ] },
+  { id: 'farm', name: '開心農場', en: 'Happy Farm', emo: '🐮', npc: '🧑‍🌾', npcName: 'Farmer', bg: 'rgba(150,200,80,.16)', rounds: [
+    { q: 'What does a cow say?', qa: 'Welcome to my farm! What does a cow say?', ok: ['A cow says moo!', 'Moo! A cow says moo!'],
+      bad: [['A cow says quack!', 'Quack! A cow says quack!', 'Quack? That is a duck! 🦆'], ['A cow says hello.', 'A cow says good morning, sir.', 'Haha! Cows do not talk! 🐮']] },
+    { q: 'Can you feed the chickens?', qa: 'The chickens are hungry. Can you feed them?', ok: ['Sure! Here you go.', 'Sure! Here is some corn for you.'],
+      bad: [['Here is a pizza.', 'Here is a hot pizza for you.', 'Chickens do not eat pizza! 🍕'], ['I feed the tractor.', 'I will feed my toy truck.', 'Trucks do not eat! 🚜']] },
+    { q: 'Pick up the eggs, please.', qa: 'Can you pick up the eggs for me?', ok: ['Okay! I am careful.', 'Okay! I will be very careful.'],
+      bad: [['I throw the eggs!', 'I will play ball with the eggs.', 'Oh no! The eggs will break! 🥚'], ['I sit on them.', 'I will sit on the eggs like a hen.', 'Haha! You are not a hen! 🐔']] }
+  ] },
+  { id: 'police', name: '警察局', en: 'Police Station', emo: '🚓', npc: '👮', npcName: 'Officer', bg: 'rgba(70,110,255,.18)', rounds: [
+    { q: 'Hello! Are you lost?', qa: 'Hello there! Are you lost? Can I help you?', ok: ['Yes, I am lost.', 'Yes, I cannot find my mom.'],
+      bad: [['No, I am pizza.', 'No, I am a pepperoni pizza.', 'A pizza? Haha, no! 🍕'], ['I am a turtle.', 'I am a turtle in a hurry.', 'Turtles are never in a hurry! 🐢']] },
+    { q: 'Where is your mom?', qa: "Don't worry. Where did you last see your mom?", ok: ['She is at the store.', 'She is at the toy store.'],
+      bad: [['She is on the moon.', 'She is riding a rocket to the moon.', 'The moon? That is too far! 🌙'], ['She is in my pocket.', 'She is hiding in my pocket.', 'Your pocket is too small! 👖']] },
+    { q: 'Here is your mom!', qa: 'Look! Here is your mom. You are safe now!', ok: ['Thank you, officer!', 'Thank you so much, officer!'],
+      bad: [['Who is she?', 'Who is she? I do not know her.', 'Haha! Give your mom a hug! 🤗'], ['I want the police car.', 'Can I drive your police car?', 'You are too little to drive! 🚓']] }
   ] }
 ];
 
@@ -931,6 +995,9 @@ function loadVoicePack() {
   var ctx = ac(); if (!ctx || !window.fetch) { VPack.state = 'none'; return Promise.resolve(); }
   VPack.state = 'loading';
   VPack.loading = loadPackFile('pack').then(function (n) {
+    // pack3：新增 RPG 場景的整句語音（同一個 Kokoro af_heart 聲音）；載入失敗不影響
+    return loadPackFile('pack3').then(function (n3) { return n + n3; }, function () { return n; });
+  }).then(function (n) {
     VPack.state = 'ready'; diag('🎧 內建語音包已載入（' + n + ' 段）');
   }).catch(function (e) { VPack.state = 'none'; diag('🎧 沒有內建語音包：' + (e && e.message || e)); });
   return VPack.loading;
@@ -2293,8 +2360,7 @@ Games.rpg = function () {
   var mode = S.settings.rpgMode;
   openModal('🎭 RPG 情境角色扮演', '<div class="game-area" id="ga"></div>', { voice: true });
   $('ga').innerHTML = '<div class="seg" style="grid-template-columns:1fr 1fr;margin:0"><button class="chip' + (mode === 'simple' ? ' on' : '') + '" data-action="rpg-mode" data-mode="simple">⭐ 簡單單句</button><button class="chip' + (mode === 'adv' ? ' on' : '') + '" data-action="rpg-mode" data-mode="adv">⭐⭐ 進階短句</button></div>' +
-    '<div class="two scene-list">' + RPG_SCENES.map(function (s) { return '<button class="tile" style="background:' + s.bg + '" data-action="rpg-scene" data-id="' + s.id + '"><span class="emo">' + s.emo + ' ' + s.npc + '</span><div><b>' + esc(s.name) + '</b><small>' + esc(s.en) + '</small></div></button>'; }).join('') +
-    '<button class="tile" data-action="rpg-soon" style="opacity:.55"><span class="emo">🛝</span><div><b>遊樂場 Playground</b><small>即將推出</small></div></button></div>';
+    '<div class="two scene-list">' + RPG_SCENES.map(function (s) { return '<button class="tile" style="background:' + s.bg + '" data-action="rpg-scene" data-id="' + s.id + '"><span class="emo">' + s.emo + ' ' + s.npc + '</span><div><b>' + esc(s.name) + '</b><small>' + esc(s.en) + '</small></div></button>'; }).join('')  + '</div>';
 };
 Games.rpgScene = function (id) {
   var s = RPG_SCENES.filter(function (x) { return x.id === id; })[0]; if (!s) return;
@@ -3074,7 +3140,6 @@ var ACTIONS = {
   'pron-play': function () { Pron.play(); },
   'pron-listen': function (el) { Pron.listen(el); },
   'pron-pick': function () { Pron.pick(); },
-  'rpg-soon': function () { toast('🛝 遊樂場 Playground 即將推出！'); },
   // 改裝
   'gear': function (el) {
     var id = el.getAttribute('data-id'), g = GEAR.filter(function (x) { return x.id === id; })[0];
