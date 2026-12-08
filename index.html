@@ -201,7 +201,7 @@ main{padding:12px 12px 90px;gap:14px}
 .pron-t.sm{font-size:17px;text-align:left;opacity:.75}
 .pron-t.best{opacity:1;border-color:var(--emerald)}
 .pron-t .pw{display:inline-block;padding:0 3px;border-radius:8px}
-.pw.g{background:#bff5d8;color:#065a32}.pw.y{background:#ffe9a8;color:#7a4b00}.pw.r{background:#ffd0d0;color:#9a1020;text-decoration:underline wavy}
+.pw.g{background:#bff5d8;color:#065a32}.pw.y{background:#ffe9a8;color:#7a4b00}.pw.r{background:#dfe6ff;color:#3a4a7a}
 .pron-mic{display:block;margin:8px auto 2px;width:96px;height:96px;border-radius:50%;font-size:44px;background:radial-gradient(circle at 40% 35%,#ff7a8a,#c2183a);border:4px solid #ffd6dc;box-shadow:0 6px 20px rgba(255,60,90,.4)}
 .pron-mic.on{animation:pronPulse 1s infinite;background:radial-gradient(circle at 40% 35%,#ff4d63,#8a0f28)}
 .pron-mic:disabled{opacity:.5}
@@ -305,6 +305,61 @@ input[type=file]{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:
 .rv-btns button.gold{background:linear-gradient(135deg,#ffc23d,#ff8a00);color:#1a1000}
 #raceView:not(.hidden)~.toast:not(.show){opacity:0}
 @media (orientation:landscape) and (max-height:500px){.rv-q{top:calc(env(safe-area-inset-top) + 8px)}.rv-steer button{width:64px;height:64px}#rvSpd{width:110px;height:110px}#rvMap{width:86px;height:86px}.rv-car{display:none}}
+/* ===== 設計規範：沉默救援、任務清單、護眼時間鎖、家長專區 ===== */
+.pron-mic.spot{animation:spotPulse 1.1s infinite}
+@keyframes spotPulse{0%,100%{box-shadow:0 0 0 0 rgba(63,230,255,.8)}50%{box-shadow:0 0 0 22px rgba(63,230,255,0)}}
+.pron-t.hint{opacity:1;border-color:var(--neon-cyan);animation:glow .8s infinite alternate}
+.rescue{display:flex;align-items:center;gap:10px;margin:8px 0;padding:10px;border-radius:18px;background:rgba(63,230,255,.12);border:2px dashed rgba(63,230,255,.55);animation:popIn .35s}
+.rescue-char{font-size:40px;position:relative;flex:0 0 auto}
+.rescue-char i{position:absolute;right:-10px;top:-8px;font-size:22px;font-style:normal;animation:bob 1s infinite alternate}
+.rescue-card{flex:1;display:flex;align-items:center;gap:10px;background:#f4f7ff;color:#14213f;border-radius:14px;padding:8px 12px;font-size:24px;font-weight:900}
+.rescue-card span{font-size:40px}
+.rescue-say{flex:1;background:#f4f7ff;color:#14213f;border-radius:14px;padding:8px 12px}
+.rescue-say small{display:block;font-size:12px;color:#5a6a8a;font-weight:700}.rescue-say b{font-size:21px}
+@keyframes bob{to{transform:translateY(-5px) rotate(-10deg)}}
+@keyframes popIn{from{transform:scale(.85);opacity:0}}
+.missions{display:flex;gap:10px;justify-content:center;margin:2px 0 8px}
+.mission{width:50px;height:50px;border-radius:16px;display:grid;place-items:center;font-size:26px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.15);position:relative;opacity:.5}
+.mission.cur{opacity:1;border-color:var(--neon-cyan);animation:glow .9s infinite alternate}
+.mission.done{opacity:1;border-color:var(--emerald);background:rgba(47,227,154,.18)}
+.mission.done::after{content:'✓';position:absolute;right:-6px;top:-7px;background:var(--emerald);color:#04210f;border-radius:50%;width:20px;height:20px;font-size:13px;font-weight:900;display:grid;place-items:center}
+.mission .mic{position:absolute;left:-6px;bottom:-7px;font-size:15px;font-style:normal}
+.care-lock{position:fixed;inset:0;z-index:140;background:radial-gradient(circle at 50% 30%,#1b2d5c,#070d1f 70%);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.cl-box{width:100%;max-width:420px;text-align:center}
+.cl-hero{position:relative;width:150px;height:150px;margin:0 auto 10px}
+.cl-hero img{width:150px;height:150px;border-radius:50%;object-fit:cover;border:5px solid var(--amber-gold);box-shadow:0 0 30px rgba(255,194,61,.45)}
+.cl-wave{position:absolute;right:-18px;top:-4px;font-size:58px;transform-origin:70% 90%;animation:wave 1s ease-in-out infinite}
+@keyframes wave{0%,100%{transform:rotate(0)}25%{transform:rotate(22deg)}75%{transform:rotate(-14deg)}}
+.cl-box h2{font-size:28px;line-height:1.3;margin:6px 0}
+.cl-en{color:var(--neon-cyan);font-weight:800;font-size:18px;margin:0 0 12px}
+.cl-stats{display:flex;gap:10px;justify-content:center}
+.cl-stats div{flex:1;background:rgba(255,255,255,.07);border-radius:18px;padding:10px}
+.cl-stats b{display:block;font-size:34px;color:var(--amber-gold)}.cl-stats small{color:var(--muted)}
+.cl-wait{margin:14px 0;font-size:17px;font-weight:800}
+.cl-pass{background:rgba(255,255,255,.06);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.cl-pass small{color:var(--muted)}.cl-pass button{font-size:19px;font-weight:900;color:#fff;background:rgba(63,230,255,.16);border-radius:12px;padding:10px}
+.cl-parent{margin-top:18px;background:none;color:#6a7a9a;font-size:14px;padding:8px 14px;border:1px solid rgba(255,255,255,.15);border-radius:12px}
+.cl-menu{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.parent-gate{position:fixed;inset:0;z-index:150;background:rgba(3,6,15,.85);display:flex;align-items:center;justify-content:center;padding:20px}
+.gate-box{width:100%;max-width:360px;background:#101a36;border-radius:20px;padding:18px;border:2px solid rgba(63,230,255,.35);text-align:center}
+.gate-box p{color:var(--muted)}.gate-box p b{color:#fff;font-size:22px}
+.gate-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gate-opts .big-btn{font-size:22px;min-height:56px}
+.gate-opts .oops{animation:shake .4s}
+.parent h4{margin:16px 0 6px;font-size:16px}
+.pstats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pstats div{background:rgba(255,255,255,.07);border-radius:14px;padding:8px 4px;text-align:center}
+.pstats b{display:block;font-size:22px;color:var(--amber-gold)}.pstats small{font-size:11px;color:var(--muted)}
+.pchart{display:flex;gap:6px;align-items:flex-end;height:130px;margin-top:10px;padding:6px;background:rgba(0,0,0,.2);border-radius:14px}
+.pcol{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:10px;color:var(--muted);text-align:center}
+.pcol i{display:block;width:70%;background:linear-gradient(180deg,var(--neon-cyan),#1d6bff);border-radius:6px 6px 2px 2px;min-height:2px}
+.pcol small{font-size:10px;color:var(--amber-gold)}
+.ppass{display:flex;flex-direction:column;gap:6px}.ppass small{color:var(--muted)}
+.pclips,.pweak{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
+.pclips button,.pweak button{text-align:left;background:rgba(255,255,255,.07);border-radius:12px;padding:9px 10px;color:#fff;font-size:15px}
+.pclips small,.pweak small{display:block;color:var(--muted);font-size:12px}
+.pset{display:flex;flex-direction:column;gap:4px;margin:8px 0}.pset span{font-size:13px;color:var(--muted)}
+.pset div{display:flex;flex-wrap:wrap;gap:6px}.pset .chip{flex:1;min-width:56px}
+.parent-entry{display:block;margin:4px auto 0;background:rgba(255,255,255,.06);color:var(--muted);font-size:13px;padding:8px 16px;border-radius:12px}
 </style>
 </head>
 <body>
@@ -338,6 +393,7 @@ input[type=file]{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:
         <div class="bar"><i id="heroBar"></i></div>
         <div class="tiny"><span id="heroStars">0 / 12,000 ⭐</span><span id="heroHours">0 / 80 小時</span></div>
         <div class="tiny"><span id="heroNext">下一級還差 300 ⭐</span></div>
+        <div class="tiny"><span id="heroTalk">🎤 本週開口 0 句</span><span id="heroToday"></span></div>
       </div>
     </div>
     <div class="stage3d" id="stageHome">
@@ -419,6 +475,7 @@ input[type=file]{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:
     </div>
   </section>
 
+  <button class="parent-entry" data-action="parent-open">👪 家長專區（學習報告 · 原聲回放 · 護眼時間）</button>
   <p class="note" style="text-align:center">進度自動存在這支手機的瀏覽器裡 · 換手機或清除瀏覽資料會重來</p>
 </main>
 
@@ -450,6 +507,7 @@ input[type=file]{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:
   <div class="pron-head"><b id="pronTitle">🎤 說說看</b><button class="icon-btn" data-action="pron-close" aria-label="關閉">✖️</button></div>
   <div class="pron-hint" id="pronHint"></div>
   <div id="pronTargets"></div>
+  <div id="pronRescue"></div>
   <button class="pron-mic" id="pronMic" data-action="pron-mic" aria-label="錄音">🎤</button>
   <div class="pron-stat" id="pronStat">按一下 🎤 開始說，說完再按一下</div>
   <div id="pronRes"></div>
@@ -681,7 +739,9 @@ var DEFAULT_STATE = {
   unlockedCars: [], unlockedGear: [], equippedGear: {},
   avatarDataUrl: null, customThemes: [], deletedThemes: [], themeId: 'vehicles',
   voiceEngine: 'dual', settings: { rpgMode: 'simple', washTools: { rainbow: false, turbo: false, nitro: false }, mud: 'mud' },
-  washCount: 0
+  washCount: 0,
+  talk: { days: {}, words: {} },
+  care: { sessionMin: 10, dailyMin: 30, breakMin: 20, lockUntil: 0, lockWhy: '', sessSec: 0, lastTick: 0, offDay: '', bonusDay: '', bonusMin: 0 }
 };
 var S = load();
 function load() {
@@ -969,6 +1029,9 @@ function pickVoice() {
 }
 if (window.speechSynthesis) { pickVoice(); try { speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {} }
 
+var SPEAK_RATE = { sys: 0.85, pack: 1 };
+// 慢速重聽（約 0.75x）
+function speakSlow(text) { SPEAK_RATE.sys = 0.64; SPEAK_RATE.pack = 0.78; try { speak(text); } finally { setTimeout(function () { SPEAK_RATE.sys = 0.85; SPEAK_RATE.pack = 1; }, 50); } }
 function speakSystem(t, noFallback) {
   if (!window.speechSynthesis) { setVoiceStat('❌ 此瀏覽器沒有系統語音'); return false; }
   try {
@@ -976,7 +1039,7 @@ function speakSystem(t, noFallback) {
     var busy = speechSynthesis.speaking || speechSynthesis.pending;
     speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance(t), started = false;
-    u.lang = 'en-US'; u.rate = 0.85; u.pitch = 1.05; if (enVoice) u.voice = enVoice;
+    u.lang = 'en-US'; u.rate = SPEAK_RATE.sys; u.pitch = 1.05; if (enVoice) u.voice = enVoice;
     u.onstart = function () { started = true; setVoiceStat('🗣️ 系統語音：「' + t + '」' + (IS_IOS ? '（沒聽到？請關掉靜音、調大音量）' : '')); };
     u.onerror = function (e) { started = true; setVoiceStat('❌ 系統語音錯誤：' + (e.error || '?')); if (!noFallback) cloudBackup(t); };
     var go = function () { try { speechSynthesis.resume && speechSynthesis.resume(); } catch (e) {} speechSynthesis.speak(u); };
@@ -1075,8 +1138,8 @@ function speakPack(t, strict) {
   try { player.pause(); } catch (e) {}
   var at = ctx.currentTime + 0.03, g = ctx.createGain(); g.gain.value = 1; g.connect(ctx.destination);
   plan.forEach(function (c) {
-    var src = ctx.createBufferSource(); src.buffer = VPack.bufs[c[2] || 0]; src.connect(g);
-    src.start(at, c[0], c[1]); VPack.srcs.push(src); at += c[1] + (plan.length > 1 ? 0.04 : 0);
+    var src = ctx.createBufferSource(), rate = SPEAK_RATE.pack; src.buffer = VPack.bufs[c[2] || 0]; src.playbackRate.value = rate; src.connect(g);
+    src.start(at, c[0], c[1]); VPack.srcs.push(src); at += c[1] / rate + (plan.length > 1 ? 0.04 : 0);
   });
   setVoiceStat('🎧 內建語音：「' + t + '」' + (IS_IOS ? '（沒聽到？請關掉靜音、調大音量）' : ''));
   return true;
@@ -2205,8 +2268,8 @@ Pron.open = function (opts) {
   var choose = opts.targets.length > 1;
   $('pronTitle').textContent = opts.title || '🎤 跟著說說看';
   $('pronHint').textContent = choose ? '選一句你想回答的，大聲說出來！' : (Pron.SR ? '先按 🔊 聽一次，再按 🎤 說說看' : '');
-  Pron.renderTargets(null);
-  $('pronRes').innerHTML = '<div class="pron-row"><button class="big-btn" data-action="pron-listen">🔊 聽標準發音</button></div>';
+  Pron.renderTargets(null); Rescue.reset();
+  $('pronRes').innerHTML = '<div class="pron-row"><button class="big-btn" data-action="pron-listen">🔊 聽標準發音</button><button class="big-btn" data-action="pron-slow">🐢 慢慢說</button></div>';
   $('pronMic').disabled = false; $('pronMic').classList.remove('on'); $('pronMic').textContent = '🎤';
   if (!Pron.SR && !Pron.canRecord) { if (Pron.embedded() || !navigator.mediaDevices) return Pron.blocked(); $('pronMic').disabled = true; Pron.stat('😢 這個瀏覽器不支援錄音，請用 iPhone 的 Safari 開啟'); }
   else if (!Pron.SR) Pron.stat('按 🎤 錄音（這個瀏覽器不能自動評分，錄完可以自己聽聽看）');
@@ -2253,14 +2316,14 @@ Pron.mic = function () {
   if (Pron.state !== 'idle') return;
   Pron.stopAudio();
   Pron.state = 'listening'; Pron.alts = []; Pron.interim = ''; Pron.err = null; Pron.blob = null; Pron.ended = { sr: !Pron.SR, rec: true };
-  $('pronMic').classList.add('on'); $('pronMic').textContent = '⏹️'; $('pronRes').innerHTML = '';
-  Pron.stat('👂 我在聽…請大聲說！說完按 ⏹️');
+  $('pronMic').classList.add('on'); $('pronMic').classList.remove('spot'); $('pronMic').textContent = '⏹️'; $('pronRes').innerHTML = '';
+  Pron.stat('👂 我在聽…請大聲說！說完按 ⏹️'); Pron.t0 = Date.now(); Rescue.start();
   try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
   var go = function () { if (Pron.SR) Pron.startSR(); else Pron.maxT = setTimeout(Pron.stopListening, 6000); };
   if (Pron.canRecord && !Pron.noRecord) {
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(function (stream) {
       if (Pron.state !== 'listening') { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
-      Pron.startRec(stream); go();
+      Pron.startRec(stream); Rescue.attach(stream); go();
     }, function (err) {
       if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) return Pron.embedded() ? Pron.blocked() : Pron.fail('perm');
       Pron.noRecord = true; go(); // 錄不了音也沒關係，至少還能評分
@@ -2287,6 +2350,7 @@ Pron.startSR = function (retry) {
   r.lang = 'en-US'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false;
   Pron.ended.sr = false;
   r.onresult = function (e) {
+    Rescue.heard = true;
     var fin = [], live = '';
     for (var i = 0; i < e.results.length; i++) {
       var res = e.results[i];
@@ -2312,7 +2376,7 @@ Pron.startSR = function (retry) {
 };
 Pron.stopListening = function () {
   if (Pron.state !== 'listening') return;
-  Pron.state = 'thinking'; clearTimeout(Pron.maxT); clearTimeout(Pron.finT);
+  Pron.state = 'thinking'; clearTimeout(Pron.maxT); clearTimeout(Pron.finT); Rescue.stop(); Pron.dur = Date.now() - (Pron.t0 || Date.now());
   $('pronMic').classList.remove('on'); $('pronMic').textContent = '🎤'; $('pronMic').disabled = true;
   Pron.stat('🤔 讓我想想…');
   if (Pron.sr && !Pron.ended.sr) { try { Pron.sr.stop(); } catch (e) { Pron.ended.sr = true; } }
@@ -2333,7 +2397,7 @@ Pron.fail = function (why) {
     : '😅 出了點問題，再按一次 🎤');
 };
 Pron.cancel = function (quiet) {
-  clearTimeout(Pron.maxT); clearTimeout(Pron.finT); clearTimeout(Pron.doneT);
+  clearTimeout(Pron.maxT); clearTimeout(Pron.finT); clearTimeout(Pron.doneT); Rescue.stop();
   if (Pron.sr) { var r = Pron.sr; Pron.sr = null; r.onend = r.onresult = r.onerror = null; try { r.abort(); } catch (e) {} }
   if (Pron.mr) { Pron.mr.onstop = null; }
   Pron.stopRec(); Pron.mr = null; Pron.state = 'idle';
@@ -2346,6 +2410,7 @@ Pron.result = function () {
   var mine = Pron.blob ? '<button class="big-btn" data-action="pron-play">▶️ 聽我的聲音</button>' : '';
   var std = '<button class="big-btn" data-action="pron-listen">🔊 標準發音</button>';
   if (!Pron.SR) { // 只能錄音
+    if (Pron.blob) Talk.log(o.targets[Rescue.idx()] || o.targets[0], null, Pron.blob);
     Pron.stat(Pron.blob ? '🎧 聽聽看自己的聲音，跟標準發音比一比！' : '😅 沒有錄到聲音，再試一次');
     $('pronRes').innerHTML = '<div class="pron-row">' + mine + std + '</div>'; return;
   }
@@ -2354,8 +2419,11 @@ Pron.result = function () {
   if (!Pron.alts.length) {
     var m = { 'not-allowed': '🔒 需要麥克風權限：請按網址列左邊的「ᴀA」→ 網站設定 → 麥克風 → 允許',
       'service-not-allowed': '🔒 iPhone 要打開「聽寫」才能評分：設定 → 一般 → 鍵盤 → 啟用聽寫',
-      'network': '📶 語音辨識需要網路，請確認有連上網路' }[Pron.err] || '🙉 沒聽到聲音耶，按 🎤 再大聲說一次！';
-    Pron.stat(m); $('pronRes').innerHTML = '<div class="pron-row">' + mine + std + '</div>'; return;
+      'network': '📶 語音辨識需要網路，請確認有連上網路' }[Pron.err];
+    $('pronRes').innerHTML = '<div class="pron-row">' + mine + std + '</div>';
+    if (m) { Pron.stat(m); return; }
+    // 沉默救援：沒聽到聲音不出現失敗畫面，提示往「更容易」升一級
+    return Rescue.show(Math.min(2, Rescue.layer + 1));
   }
   // 每一句都拿所有辨識候選來比，取最高分
   var res = o.targets.map(function (t) {
@@ -2364,21 +2432,33 @@ Pron.result = function () {
     return best;
   });
   var bi = 0; res.forEach(function (r, k) { if (r.score > res[bi].score) bi = k; });
+  // 示範跟讀之後：照著念（35 分以上）就過關
+  var easy = !!(Pron.easy && Pron.easyIdx != null && res[Pron.easyIdx] && res[Pron.easyIdx].score >= 35);
+  if (easy) bi = Pron.easyIdx;
   var b = res[bi]; Pron.best = { i: bi, score: b.score };
   Pron.renderTargets(res);
   var sc = b.score, choose = o.targets.length > 1;
-  var lv = sc >= 85 ? ['🌟🌟🌟', '太棒了！說得好清楚！', 'Excellent!'] : sc >= 60 ? ['🌟🌟', '很接近了！紅黃色的字再練一下', 'Good job!'] : sc >= 35 ? ['🌟', '加油！聽一次標準發音再試試', 'Try again!'] : ['🤔', '聽不太出來，再大聲、慢慢說一次', ''];
+  Talk.log(o.targets[bi], sc, Pron.blob);
+  var lv = easy && sc < 85 ? ['🌟🌟🌟', '跟著說就過關了！好棒！', 'Excellent!']
+    : sc >= 85 ? ['🌟🌟🌟', '太棒了！說得好清楚！', 'Excellent!'] : sc >= 60 ? ['🌟🌟', '很接近了！黃色的字再練一下', 'Good job!']
+    : sc >= 35 ? ['🌟', '加油！聽一次標準發音再試試', 'Try again!'] : ['👂', '哇，好吵喔！再大聲說一次！', "Whoa, it's too noisy! Say it again louder!"];
+  var pass = easy || sc >= 85;
   Pron.stat('');
-  var html = '<div class="pron-score">' + lv[0] + ' ' + sc + ' 分<br><small style="font-size:16px">' + lv[1] + '</small></div>' +
+  var html = '<div class="pron-score">' + lv[0] + ' ' + (easy && sc < 85 ? '' : sc + ' 分') + '<br><small style="font-size:16px">' + lv[1] + '</small></div>' +
     '<div class="pron-heard">我聽到：「' + esc(b.heard || Pron.alts[0]) + '」</div>' +
-    '<div class="pron-row">' + mine + (choose ? '<button class="big-btn" data-action="pron-listen" data-i="' + bi + '">🔊 標準發音</button>' : std) + '</div>';
-  if (choose && sc >= 35) html += '<div class="pron-row"><button class="big-btn green" style="min-height:60px;font-size:18px" data-action="pron-pick">➡️ 就說這句！</button></div>';
+    '<div class="pron-row">' + mine + (choose ? '<button class="big-btn" data-action="pron-listen" data-i="' + bi + '">🔊 標準發音</button>' : std) + '<button class="big-btn" data-action="pron-slow">🐢 慢慢說</button></div>';
+  if (choose && (sc >= 35 || easy)) html += '<div class="pron-row"><button class="big-btn green" style="min-height:60px;font-size:18px" data-action="pron-pick">➡️ 就說這句！</button></div>';
   $('pronRes').innerHTML = html;
-  if (sc >= 85) {
-    cheer(); if (lv[2]) setTimeout(function () { speak(lv[2]); }, 500);
+  if (pass) {
+    Rescue.reset(); cheer(); setTimeout(function () { speak(lv[2]); }, 500);
     var key = o.targets[bi];
     if (!choose && !Pron.awarded[key]) { Pron.awarded[key] = 1; addStars(2, $('pronMic')); }
-  } else if (sc < 35) boing();
+  } else if (sc < 35) setTimeout(function () { speak(lv[2]); }, 300);
+};
+Pron.slow = function () {
+  var o = Pron.opts; if (!o) return;
+  var i = Pron.best ? Pron.best.i : Rescue.idx();
+  Pron.stopAudio(); speakSlow(o.targets[i] || o.targets[0]);
 };
 Pron.play = function () {
   if (!Pron.blob) return; Pron.stopAudio(); setPlaybackSession();
@@ -2420,9 +2500,14 @@ Games.rpgRound = function () {
   if (!rd) { addStars(15, $('ga')); cheer(); speak('Great talking! Bye bye!'); return gameEnd('🎭 ' + s.name + ' 完成！+15 ⭐', 0, false, 'rpg'); }
   var A = G.adv ? 1 : 0, q = G.adv ? rd.qa : rd.q;
   var opts = shuffle([{ t: rd.ok[A], ok: true }].concat(rd.bad.map(function (b) { return { t: b[A], ok: false, fb: b[2] }; })));
-  G.opts = opts; G.locked = false;
+  G.opts = opts; G.locked = false; G.spoke = false; G.done = G.done || [];
+  var MICONS = ['💬', '🎯', '🎁', '⭐', '🏁'];
+  var mis = '<div class="missions">' + s.rounds.map(function (r, i) {
+    var e = null; Pron.words(r.ok[0]).forEach(function (w) { var d = DICT[w]; if (d && d.emo && d.emo !== '🔤' && w.length > 2) e = d.emo; });
+    var dn = G.done[i]; return '<div class="mission' + (dn ? ' done' : i === G.r ? ' cur' : '') + '">' + (e || MICONS[i % MICONS.length]) + (dn && dn.spoke ? '<i class="mic">🎤</i>' : '') + '</div>';
+  }).join('') + '</div>';
   var me = avatarSrc() ? '<img alt="" src="' + avatarSrc() + '" style="width:60px;height:60px;border-radius:50%;object-fit:cover;border:3px solid var(--amber-gold)">' : '🧒';
-  $('ga').innerHTML = '<div class="rpg-scene" style="background:linear-gradient(180deg,' + s.bg + ',rgba(0,0,0,.25))">' +
+  $('ga').innerHTML = '<div class="rpg-scene" style="background:linear-gradient(180deg,' + s.bg + ',rgba(0,0,0,.25))">' + mis +
     '<div class="tiny"><span>' + s.emo + ' ' + esc(s.name) + '</span><span>' + (G.r + 1) + ' / ' + s.rounds.length + ' · ' + (G.adv ? '⭐⭐ 進階' : '⭐ 簡單') + '</span></div>' +
     '<div class="rpg-cast"><div>' + s.npc + '<small>' + esc(s.npcName) + '</small></div><div>' + me + '<small>You</small></div></div>' +
     '<div class="bubble" id="npcB">' + esc(q) + ' <button data-action="say" data-text="' + esc(q) + '" style="background:none;font-size:20px">🔊</button></div>' +
@@ -2437,7 +2522,11 @@ Games.rpgPick = function (el) {
   var meB = $('meB'); meB.classList.remove('hidden'); meB.textContent = '🗨️ ' + o.t;
   if (o.ok) {
     G.locked = true; el.style.borderColor = 'var(--emerald)'; speak(o.t); setTimeout(cheer, 900); addStars(5, el);
-    setTimeout(function () { G.r++; Games.rpgRound(); }, 2400);
+    G.done[G.r] = { spoke: !!G.spoke };
+    var ms = document.querySelectorAll('#ga .mission'), cur = ms[G.r];
+    if (cur) { cur.classList.remove('cur'); cur.classList.add('done'); if (G.spoke) cur.insertAdjacentHTML('beforeend', '<i class="mic">🎤</i>'); }
+    if (G.spoke) setTimeout(function () { addStars(3, cur || el); toast('🎤 開口完成任務 +3 ⭐'); }, 700);
+    setTimeout(function () { if (!$('ga') || G.kind !== 'rpg') return; G.r++; Games.rpgRound(); }, 2400);
   } else {
     el.classList.remove('oops'); void el.offsetWidth; el.classList.add('oops'); boing();
     $('npcB').innerHTML = '😂 ' + esc(o.fb) + ' <small style="color:#6a7a9a">再試一次！</small>';
@@ -3133,6 +3222,7 @@ function openLevels() {
   openModal('🏆 80 小時成長地圖', '<div class="lv-list">' + LEVEL_THRESHOLDS.map(function (t, i) {
     return '<div class="lv-item' + (i + 1 === lv ? ' cur' : '') + '" style="' + (i + 1 > lv ? 'opacity:.6' : '') + '"><b>Lv.' + (i + 1) + '</b><div><div>' + LEVEL_NAMES[i] + ' · ' + t.toLocaleString() + ' ⭐ ' + (i + 1 <= lv ? '✅' : '🔒') + '</div><small>解鎖：' + LEVEL_UNLOCKS[i] + '</small></div></div>';
   }).join('') + '</div><p class="note">滿級目標 12,000 ⭐ ≈ 80 小時。洗一台車 +30 ⭐，答對一題 +5 ⭐。已遊玩 ' + Math.round(S.playMinutes) + ' 分鐘。</p>' +
+  '<button class="big-btn" style="width:100%;margin-top:10px" data-action="parent-open">👪 家長專區</button>' +
   '<button class="big-btn red" style="width:100%;margin-top:10px" data-action="reset-ask">⚠️ 家長專用：重設所有進度</button>');
 }
 
@@ -3178,8 +3268,9 @@ var ACTIONS = {
   'rpg-pick': function (el) { Games.rpgPick(el); },
   'rpg-speak': function () {
     if (G.kind !== 'rpg' || !G.opts || G.locked) return;
-    Pron.open({ title: '🎤 用說的回答', targets: G.opts.map(function (o) { return o.t; }), onPick: function (i) {
-      var el = document.querySelector('[data-action="rpg-pick"][data-i="' + i + '"]'); if (el && G.kind === 'rpg') Games.rpgPick(el);
+    var okI = 0; G.opts.forEach(function (o, i) { if (o.ok) okI = i; });
+    Pron.open({ title: '🎤 用說的回答', hintIndex: okI, targets: G.opts.map(function (o) { return o.t; }), onPick: function (i) {
+      var el = document.querySelector('[data-action="rpg-pick"][data-i="' + i + '"]'); if (el && G.kind === 'rpg') { G.spoke = true; Games.rpgPick(el); }
     } });
   },
   'pron': function (el) { Pron.open({ targets: [el.getAttribute('data-text')] }); },
@@ -3188,6 +3279,14 @@ var ACTIONS = {
   'pron-play': function () { Pron.play(); },
   'pron-listen': function (el) { Pron.listen(el); },
   'pron-pick': function () { Pron.pick(); },
+  'pron-slow': function () { Pron.slow(); },
+  'parent-open': function () { Parent.open(); },
+  'gate-pick': function (el) { Gate.pick(el); },
+  'gate-close': function () { Gate.close(); },
+  'care-set': function (el) { S.care[el.getAttribute('data-k')] = +el.getAttribute('data-v'); save(); Parent.render(); },
+  'care-parent': function () { Gate.open('家長解鎖', Care.parentMenu); },
+  'care-extend': function (el) { Care.extend(+el.getAttribute('data-min')); },
+  'clip-play': function (el) { Clips.play(+el.getAttribute('data-at')); },
   // 改裝
   'gear': function (el) {
     var id = el.getAttribute('data-id'), g = GEAR.filter(function (x) { return x.id === id; })[0];
@@ -3381,6 +3480,319 @@ $('washCount').textContent = '已洗 ' + (S.washCount || 0) + ' 台';
 Wash.loadCar(carById(S.carId));
 App.state = S; App.levelOf = levelOf; App.speak = speak; App.Wash = Wash;
 if (App._pending3d) { App.on3DReady(App._pending3d); App._pending3d = null; }
+
+/* ---------------- 15. 設計規範：開口紀錄、沉默救援、護眼時間鎖、家長專區 ---------------- */
+function dayKey(t) { var d = t ? new Date(t) : new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+
+/* ---- 15.1 開口紀錄（只存在這支手機：S.talk ＋ IndexedDB 原聲） ---- */
+var Talk = {};
+Talk.ensure = function () {
+  if (!S.talk || typeof S.talk !== 'object') S.talk = {};
+  if (!S.talk.days || typeof S.talk.days !== 'object') S.talk.days = {};
+  if (!S.talk.words || typeof S.talk.words !== 'object') S.talk.words = {};
+  S.care = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE.care)), S.care || {});
+};
+Talk.day = function (k) {
+  Talk.ensure(); k = k || dayKey();
+  var d = S.talk.days[k];
+  if (!d) {
+    d = S.talk.days[k] = { sec: 0, says: 0, good: 0, ms: 0 };
+    var ks = Object.keys(S.talk.days).sort(); while (ks.length > 60) delete S.talk.days[ks.shift()];
+  }
+  return d;
+};
+Talk.log = function (target, score, blob) {
+  Talk.ensure();
+  var day = Talk.day(), now = Date.now(), k = String(target || '').slice(0, 120); if (!k) return;
+  day.says++; if (score == null || score >= 85) day.good++; day.ms += Math.min(15000, Pron.dur || 0);
+  var w = S.talk.words[k] || (S.talk.words[k] = { n: 0, best: 0 });
+  w.n++; w.at = now; if (score != null) { w.best = Math.max(w.best || 0, score); w.last = score; }
+  var ks = Object.keys(S.talk.words);
+  if (ks.length > 300) { ks.sort(function (a, b) { return (S.talk.words[a].at || 0) - (S.talk.words[b].at || 0); }); ks.slice(0, ks.length - 300).forEach(function (x) { delete S.talk.words[x]; }); }
+  if (blob) Clips.put(k, score, blob);
+  Talk.renderHero(); save();
+};
+Talk.week = function () {
+  var sum = { sec: 0, says: 0, good: 0, ms: 0 }, days = [];
+  for (var i = 6; i >= 0; i--) {
+    var k = dayKey(Date.now() - i * 86400000), d = (S.talk && S.talk.days[k]) || { sec: 0, says: 0, good: 0, ms: 0 };
+    days.push({ k: k, d: d }); for (var f in sum) sum[f] += d[f] || 0;
+  }
+  return { sum: sum, days: days };
+};
+Talk.renderHero = function () {
+  var el = $('heroTalk'); if (!el) return;
+  el.textContent = '🎤 本週開口 ' + Talk.week().sum.says + ' 句';
+  var t = $('heroToday'); if (t) t.textContent = '今天玩 ' + Math.round(Talk.day().sec / 60) + ' 分鐘';
+};
+// 今日生活通關密語：優先用孩子今天練好的句子，沒有就用每日一句
+var PASSES = [
+  { en: "Let's go!", when: '出門穿好鞋子時，和孩子一起說' },
+  { en: 'Wash your hands.', when: '吃飯前洗手時說' },
+  { en: 'I am hungry.', when: '吃飯前問孩子餓不餓' },
+  { en: 'Thank you very much!', when: '孩子拿到東西時提醒他說' },
+  { en: 'Brush your teeth.', when: '睡前刷牙時說' },
+  { en: 'Good night!', when: '睡前關燈時說' },
+  { en: 'Ready, set, go!', when: '一起賽跑或比賽收玩具時說' },
+  { en: 'I like red.', when: '選衣服、玩具時問孩子喜歡什麼顏色' }
+];
+Talk.pass = function () {
+  var today = dayKey(), best = null, ws = (S.talk && S.talk.words) || {};
+  for (var k in ws) { var w = ws[k]; if (w.at && dayKey(w.at) === today && (w.best || 0) >= 60 && Pron.words(k).length >= 2 && (!best || w.at > best.at)) best = { en: k, at: w.at }; }
+  if (best) return { en: best.en, when: '孩子今天練過這句！吃飯、出門或睡前找機會用這句英文和他對話' };
+  var d = new Date(); return PASSES[(d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate()) % PASSES.length];
+};
+
+var Clips = { p: null, cache: {} };
+Clips.open = function () {
+  if (Clips.p) return Clips.p;
+  Clips.p = new Promise(function (res) {
+    try {
+      var r = indexedDB.open('speedEnglishClips', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('clips', { keyPath: 'at' }); };
+      r.onsuccess = function () { res(r.result); }; r.onerror = function () { res(null); };
+    } catch (e) { res(null); }
+  });
+  return Clips.p;
+};
+// 存成 ArrayBuffer（舊版 iPhone Safari 存 Blob 會失敗），只留最近 30 段
+Clips.put = function (t, s, blob) {
+  if (!blob || !blob.arrayBuffer) return;
+  var at = Date.now(), type = blob.type || 'audio/mp4';
+  Promise.all([Clips.open(), blob.arrayBuffer()]).then(function (r) {
+    var db = r[0]; if (!db) return;
+    try {
+      var st = db.transaction('clips', 'readwrite').objectStore('clips');
+      st.put({ at: at, t: t, s: s, type: type, buf: r[1] });
+      var rq = st.getAllKeys(); rq.onsuccess = function () { var ks = rq.result || []; for (var i = 0; i < ks.length - 30; i++) st.delete(ks[i]); };
+    } catch (e) { diag('🎙️ 原聲存不下：' + e.message); }
+  }, function () {});
+};
+Clips.list = function () {
+  return Clips.open().then(function (db) {
+    if (!db) return [];
+    return new Promise(function (res) {
+      try { var rq = db.transaction('clips').objectStore('clips').getAll(); rq.onsuccess = function () { res((rq.result || []).reverse()); }; rq.onerror = function () { res([]); }; }
+      catch (e) { res([]); }
+    });
+  });
+};
+Clips.play = function (at) {
+  var c = Clips.cache[at]; if (!c) return;
+  var keep = Pron.blob; Pron.blob = new Blob([c.buf], { type: c.type }); Pron.play(); Pron.blob = keep;
+};
+
+/* ---- 15.2 沉默救援：VAD 偵測停頓 3.5 秒 → 關鍵字圖卡；7 秒（或沒聽到聲音）→ 角色示範，照念就過關 ---- */
+var Rescue = { layer: 0, timer: 0, t0: 0, heard: false, an: null, src: null, buf: null, floor: 0, n: 0 };
+Rescue.reset = function () {
+  Rescue.stop(); Rescue.layer = 0; Pron.easy = false; Pron.easyIdx = null;
+  var b = $('pronRescue'); if (b) b.innerHTML = '';
+  var m = $('pronMic'); if (m) m.classList.remove('spot');
+};
+Rescue.start = function () {
+  Rescue.stop(); Rescue.t0 = Date.now(); Rescue.heard = false; Rescue.n = 0; Rescue.floor = 0;
+  Rescue.timer = setInterval(Rescue.tick, 200);
+};
+Rescue.attach = function (stream) {
+  try {
+    var ctx = ac(); if (!ctx) return;
+    var src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser(); an.fftSize = 1024; src.connect(an);
+    Rescue.src = src; Rescue.an = an; Rescue.buf = new Float32Array(an.fftSize);
+  } catch (e) { Rescue.an = null; }
+};
+Rescue.stop = function () {
+  clearInterval(Rescue.timer); Rescue.timer = 0;
+  if (Rescue.src) { try { Rescue.src.disconnect(); } catch (e) {} }
+  Rescue.src = null; Rescue.an = null;
+};
+Rescue.tick = function () {
+  if (Pron.state !== 'listening') return Rescue.stop();
+  if (Rescue.an && Rescue.an.getFloatTimeDomainData) {
+    Rescue.an.getFloatTimeDomainData(Rescue.buf);
+    var sum = 0; for (var i = 0; i < Rescue.buf.length; i++) sum += Rescue.buf[i] * Rescue.buf[i];
+    var rms = Math.sqrt(sum / Rescue.buf.length);
+    if (++Rescue.n <= 3) Rescue.floor = Math.max(Rescue.floor, Math.min(rms, 0.05));
+    else if (rms > Math.max(0.03, Rescue.floor * 2.5)) Rescue.heard = true;
+  } else if (!Pron.SR) return; // 沒有辨識也沒有音量偵測 → 不知道孩子有沒有在說，不打擾
+  if (Rescue.heard) return;
+  var t = Date.now() - Rescue.t0;
+  if (Rescue.layer < 1 && t > 3500) Rescue.show(1);
+  else if (Rescue.layer < 2 && t > 7000) Rescue.show(2);
+};
+Rescue.idx = function () { var o = Pron.opts; return o && o.hintIndex != null ? o.hintIndex : 0; };
+Rescue.keyword = function (sent) {
+  var ws = Pron.words(sent), best = null;
+  ws.forEach(function (w) { var d = DICT[w]; if (d && d.emo && d.emo !== '🔤' && w.length > 2) best = { en: w, emo: d.emo }; }); // 取句子裡最後一個有圖的字（通常是名詞）
+  if (best) return best;
+  var stop = { i: 1, a: 1, an: 1, the: 1, is: 1, am: 1, are: 1, you: 1, it: 1, to: 1, do: 1, my: 1, me: 1, we: 1, very: 1, can: 1, not: 1, will: 1, this: 1, that: 1, what: 1 };
+  ws.forEach(function (w) { if (!stop[w] && (!best || w.length > best.en.length)) best = { en: w }; });
+  return best || { en: ws[0] || sent };
+};
+Rescue.show = function (layer) {
+  var o = Pron.opts, box = $('pronRescue'); if (!o || !box) return;
+  Rescue.layer = layer;
+  var idx = Rescue.idx(), sent = o.targets[idx] || o.targets[0];
+  if (layer === 1) {
+    var kw = Rescue.keyword(sent);
+    box.innerHTML = '<div class="rescue r1"><div class="rescue-char">🧑‍🚀<i>💡</i></div><button class="rescue-card" data-action="say" data-text="' + esc(kw.en) + '"><span>' + (kw.emo || '🔤') + '</span><b>' + esc(kw.en) + '</b></button></div>';
+    var tg = $('pronTargets').children[idx]; if (tg && o.targets.length > 1) tg.classList.add('hint');
+    Pron.stat(Pron.state === 'listening' ? '💡 看看這張卡，大聲說出來！' : '💡 看看這張卡，再按 🎤 說說看');
+    diag('🛟 沉默救援：第一層（關鍵字卡 ' + kw.en + '）');
+  } else {
+    if (Pron.state === 'listening') Pron.cancel(true);
+    Pron.easy = true; Pron.easyIdx = idx;
+    box.innerHTML = '<div class="rescue r2"><div class="rescue-char">🧑‍🚀<i>🗣️</i></div><div class="rescue-say"><small>跟我說</small><b>' + esc(sent) + '</b></div></div>';
+    $('pronMic').classList.add('spot');
+    Pron.stat('👂 聽完換你說！按 🎤 照著唸就過關');
+    setTimeout(function () { if (Pron.opts === o) speak(sent); }, 250);
+    diag('🛟 沉默救援：第二層（示範跟讀）');
+  }
+};
+
+/* ---- 15.3 家長確認（簡單乘法題，5 歲孩子點不過去） ---- */
+var Gate = { cb: null, ans: 0, title: '' };
+Gate.open = function (title, cb) {
+  Gate.cb = cb; Gate.title = title;
+  var a = 3 + Math.floor(Math.random() * 6), b = 4 + Math.floor(Math.random() * 5), p = a * b; Gate.ans = p;
+  var opts = [p], cand = shuffle([p + a, p - b, p + b + 1, p - a - 1, p + 10, p - 10]);
+  cand.forEach(function (x) { if (opts.length < 4 && x > 0 && opts.indexOf(x) < 0) opts.push(x); });
+  var g = $('parentGate');
+  g.innerHTML = '<div class="gate-box"><b>👪 ' + esc(title) + '</b><p>家長請選出 <b>' + a + ' × ' + b + '</b> 的答案</p><div class="gate-opts">' +
+    shuffle(opts).map(function (x) { return '<button class="big-btn" data-action="gate-pick" data-v="' + x + '">' + x + '</button>'; }).join('') +
+    '</div><button class="big-btn" style="width:100%;margin-top:10px" data-action="gate-close">取消</button></div>';
+  g.classList.remove('hidden');
+};
+Gate.pick = function (el) {
+  if (+el.getAttribute('data-v') === Gate.ans) { $('parentGate').classList.add('hidden'); var cb = Gate.cb; Gate.cb = null; if (cb) cb(); }
+  else { el.classList.add('oops'); var t = Gate.title, cb2 = Gate.cb; setTimeout(function () { Gate.open(t, cb2); }, 450); }
+};
+Gate.close = function () { $('parentGate').classList.add('hidden'); Gate.cb = null; };
+
+/* ---- 15.4 護眼時間鎖：單次 5–10 分鐘，時間到由角色揮手道別 ---- */
+var Care = { n: 0, warned: false, graceUntil: 0 };
+Care.busy = function () {
+  return !$('pron').classList.contains('hidden') || !$('raceView').classList.contains('hidden') || (!$('modal').classList.contains('hidden') && !!$('ga'));
+};
+Care.limits = function () {
+  var c = S.care, today = dayKey();
+  if (c.offDay === today) return { left: Infinity };
+  var sessLeft = c.sessionMin ? c.sessionMin * 60 - c.sessSec : Infinity;
+  var dayLeft = c.dailyMin ? (c.dailyMin + (c.bonusDay === today ? c.bonusMin || 0 : 0)) * 60 - Talk.day().sec : Infinity;
+  return { left: Math.min(sessLeft, dayLeft), daily: dayLeft <= sessLeft };
+};
+Care.tick = function () {
+  Talk.ensure();
+  var c = S.care, now = Date.now();
+  if (c.lockUntil) { if (now >= c.lockUntil) Care.unlock(true); else Care.updateLock(); return; }
+  if (document.hidden) return;
+  if (c.lastTick && now - c.lastTick > c.breakMin * 60000) { c.sessSec = 0; Care.warned = false; } // 休息夠久回來 → 新的一次
+  c.lastTick = now; c.sessSec += 5; Talk.day().sec += 5;
+  if (++Care.n % 6 === 0) { save(); Talk.renderHero(); }
+  var L = Care.limits(); if (L.left === Infinity) return;
+  if (L.left <= 60 && L.left > 0 && !Care.warned) { Care.warned = true; toast('🕐 再 1 分鐘，眼睛要休息囉！', 3500); }
+  if (L.left > 0) return;
+  if (Care.busy()) { if (!Care.graceUntil) Care.graceUntil = now + 90000; if (now < Care.graceUntil) return; } // 讓這一局玩完（最多 90 秒）
+  Care.lock(L.daily ? 'daily' : 'session');
+};
+Care.lock = function (why) {
+  var c = S.care, now = Date.now();
+  c.lockWhy = why;
+  if (why === 'daily') { var d = new Date(); d.setHours(24, 0, 0, 0); c.lockUntil = d.getTime(); } else c.lockUntil = now + c.breakMin * 60000;
+  c.sessSec = 0; Care.graceUntil = 0; Care.warned = false;
+  saveNow();
+  try { if (!$('raceView').classList.contains('hidden')) $('rvExit').click(); } catch (e) {}
+  try { closeModal(); } catch (e) {}
+  loopOff('engine'); loopOff('water'); loopOff('air');
+  diag('👋 護眼時間鎖：' + (why === 'daily' ? '今天的時間用完了' : '單次時間到'));
+  Care.show(true);
+};
+Care.show = function (fresh) {
+  var c = S.care, today = Talk.day(), pass = Talk.pass(), el = $('careLock');
+  el.innerHTML = '<div class="cl-box">' +
+    '<div class="cl-hero"><img alt="" src="' + avatarSrc() + '"><span class="cl-wave">👋</span></div>' +
+    '<h2>今天好棒！<br>眼睛休息一下</h2><p class="cl-en">Great job! See you soon!</p>' +
+    '<div class="cl-stats"><div><b>' + today.says + '</b><small>🎤 說了幾句英文</small></div><div><b>' + Math.round(today.sec / 60) + '</b><small>⏱️ 玩了幾分鐘</small></div></div>' +
+    '<div class="cl-wait" id="clWait"></div>' +
+    '<div class="cl-pass"><small>👪 今日生活通關密語</small><button data-action="say" data-text="' + esc(pass.en) + '">🔊 ' + esc(pass.en) + '</button><small>' + esc(pass.when) + '</small></div>' +
+    '<div id="clParent"><button class="cl-parent" data-action="care-parent">👪 家長</button></div></div>';
+  el.classList.remove('hidden'); document.body.style.overflow = 'hidden';
+  Care.updateLock();
+  if (fresh) { cheer(); setTimeout(function () { speak('Great job today! Time to rest your eyes. Bye bye!'); }, 700); }
+};
+Care.updateLock = function () {
+  var w = $('clWait'), c = S.care; if (!w) return;
+  w.textContent = c.lockWhy === 'daily' ? '🌙 今天的時間用完了，明天見！' : '⏳ 休息 ' + Math.max(1, Math.ceil((c.lockUntil - Date.now()) / 60000)) + ' 分鐘後再來玩';
+};
+Care.unlock = function (auto) {
+  var c = S.care; c.lockUntil = 0; c.lockWhy = ''; c.lastTick = Date.now(); Care.graceUntil = 0; Care.warned = false;
+  $('careLock').classList.add('hidden'); $('careLock').innerHTML = ''; document.body.style.overflow = '';
+  save(); if (auto) toast('🏁 休息好了，歡迎回來！');
+};
+// 家長延長：min = 0 代表今天不限時
+Care.extend = function (min) {
+  var c = S.care, today = dayKey();
+  if (!min) c.offDay = today;
+  else {
+    c.sessSec = c.sessionMin ? Math.max(0, c.sessionMin * 60 - min * 60) : 0;
+    if (c.dailyMin) { var need = Math.ceil(Talk.day().sec / 60) + min - c.dailyMin; c.bonusMin = Math.max(c.bonusDay === today ? c.bonusMin || 0 : 0, need); c.bonusDay = today; }
+  }
+  Care.unlock(false); toast(min ? '⏱️ 再玩 ' + min + ' 分鐘' : '🔓 今天不限時');
+};
+Care.parentMenu = function () {
+  $('clParent').innerHTML = '<div class="cl-menu"><button class="big-btn" data-action="care-extend" data-min="5">再玩 5 分鐘</button><button class="big-btn" data-action="care-extend" data-min="15">再玩 15 分鐘</button>' +
+    '<button class="big-btn gold" data-action="care-extend" data-min="0">今天不限時</button></div>';
+};
+Care.init = function () {
+  Talk.ensure();
+  var lock = document.createElement('div'); lock.id = 'careLock'; lock.className = 'care-lock hidden'; lock.setAttribute('role', 'dialog'); document.body.appendChild(lock);
+  var gate = document.createElement('div'); gate.id = 'parentGate'; gate.className = 'parent-gate hidden'; gate.setAttribute('role', 'dialog'); document.body.appendChild(gate);
+  if (S.care.lockUntil && Date.now() < S.care.lockUntil) Care.show(false); else if (S.care.lockUntil) Care.unlock(false);
+  setInterval(Care.tick, 5000);
+  Talk.renderHero();
+};
+
+/* ---- 15.5 家長專區（本機版：週報、原聲回放、需要多練、護眼設定） ---- */
+var Parent = {};
+Parent.open = function () { Gate.open('家長專區', Parent.render); };
+Parent.render = function () {
+  Talk.ensure();
+  var wk = Talk.week(), s = wk.sum, c = S.care, pass = Talk.pass(), ws = S.talk.words;
+  var maxMin = Math.max(5, Math.max.apply(null, wk.days.map(function (x) { return x.d.sec / 60; })));
+  var chart = '<div class="pchart">' + wk.days.map(function (x) {
+    var m = Math.round(x.d.sec / 60), h = Math.round(m / maxMin * 100), wd = '日一二三四五六'[new Date(x.k + 'T00:00:00').getDay()];
+    return '<div class="pcol"><small>' + (x.d.says ? x.d.says + '句' : '') + '</small><i style="height:' + Math.max(2, h) + '%"></i><span>' + wd + '<br>' + m + '分</span></div>';
+  }).join('') + '</div>';
+  var keys = Object.keys(ws), good = keys.filter(function (k) { return (ws[k].best || 0) >= 85; }).length;
+  var weak = keys.filter(function (k) { return ws[k].best != null && ws[k].best < 60; }).sort(function (a, b) { return ws[b].n - ws[a].n; }).slice(0, 8);
+  var chips = function (label, k, vals) {
+    return '<div class="pset"><span>' + label + '</span><div>' + vals.map(function (v) { return '<button class="chip' + (c[k] === v ? ' on' : '') + '" data-action="care-set" data-k="' + k + '" data-v="' + v + '">' + (v ? v + ' 分' : '不限') + '</button>'; }).join('') + '</div></div>';
+  };
+  openModal('👪 家長專區', '<div class="parent">' +
+    '<h4>📈 這 7 天</h4><div class="pstats">' +
+      '<div><b>' + s.says + '</b><small>開口句數</small></div><div><b>' + s.good + '</b><small>說得很好</small></div>' +
+      '<div><b>' + (Math.round(s.ms / 6000) / 10) + '</b><small>開口分鐘</small></div><div><b>' + Math.round(s.sec / 60) + '</b><small>使用分鐘</small></div></div>' +
+    chart +
+    '<p class="note">詞彙掌握：練過 ' + keys.length + ' 句／字，其中 ' + good + ' 句說得很好（85 分以上）。</p>' +
+    '<h4>🗝️ 今日生活通關密語</h4><div class="ppass"><button class="big-btn gold" data-action="say" data-text="' + esc(pass.en) + '">🔊 ' + esc(pass.en) + '</button><small>' + esc(pass.when) + '</small></div>' +
+    '<h4>🎙️ 孩子的原聲（最近 30 段）</h4><div id="pClips" class="pclips"><p class="note">讀取中…</p></div>' +
+    '<h4>🔁 需要多練</h4>' + (weak.length ? '<div class="pweak">' + weak.map(function (k) { return '<button data-action="say" data-text="' + esc(k) + '">🔊 ' + esc(k) + ' <small>練了 ' + ws[k].n + ' 次</small></button>'; }).join('') + '</div>' : '<p class="note">目前沒有。孩子說得不清楚的字句會出現在這裡。</p>') +
+    '<h4>🛡️ 護眼時間</h4>' +
+      chips('單次遊玩', 'sessionMin', [5, 8, 10, 15, 0]) + chips('每日上限', 'dailyMin', [20, 30, 45, 60, 0]) + chips('休息多久再玩', 'breakMin', [10, 20, 30, 60]) +
+    '<p class="note">時間到時，角色會揮手道別並鎖住畫面；正在玩的那一局最多會再給 90 秒玩完。家長可以在道別畫面按「👪 家長」延長。今天已玩 ' + Math.round(Talk.day().sec / 60) + ' 分鐘。</p>' +
+    '<p class="note">🔒 以上資料只存在這支手機（不會上傳）。LINE 推播、Email 週報與跨裝置同步需要後端，之後再做。</p>' +
+    '</div>');
+  Clips.list().then(function (list) {
+    var box = $('pClips'); if (!box) return;
+    Clips.cache = {}; list.forEach(function (x) { Clips.cache[x.at] = x; });
+    box.innerHTML = list.length ? list.map(function (x) {
+      var d = new Date(x.at), when = (d.getMonth() + 1) + '/' + d.getDate() + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+      var star = x.s == null ? '' : x.s >= 85 ? '🌟🌟🌟' : x.s >= 60 ? '🌟🌟' : x.s >= 35 ? '🌟' : '👂';
+      return '<button data-action="clip-play" data-at="' + x.at + '">▶️ <b>' + esc(x.t) + '</b><small>' + when + ' ' + star + (x.s == null ? '' : ' ' + x.s + ' 分') + '</small></button>';
+    }).join('') : '<p class="note">還沒有錄音。孩子按 🎤 說英文後，原聲會存在這裡。</p>';
+  });
+};
+
+Care.init();
 if (App._pendingFallback) { App.use2DFallback(App._pendingFallback); }
 })();
 </script>
