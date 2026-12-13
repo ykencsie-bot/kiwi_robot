@@ -6,11 +6,16 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#070d1f">
 <title>極速英語探險隊 Speed English Explorers</title>
-<script type="importmap">
-{ "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-} }
+<script>
+/* Three.js 來源：GitHub Pages / 本機用同網域的 vendor/three（Safari 無痕模式會限制第三方 CDN 腳本使用 WebGL），其他環境（App 內預覽）用 CDN */
+(function () {
+  var h = location.hostname, local = /\.github\.io$|^localhost$|^127\./.test(h) && location.protocol.indexOf('http') === 0;
+  var base = local ? new URL('vendor/three/', location.href).href : 'https://cdn.jsdelivr.net/npm/three@0.170.0/';
+  window.THREE_BASE = base;
+  var s = document.createElement('script'); s.type = 'importmap';
+  s.textContent = JSON.stringify({ imports: { three: base + 'build/three.module.js', 'three/addons/': base + 'examples/jsm/' } });
+  document.currentScript.after(s);
+})();
 </script>
 <style>
 :root{
@@ -216,6 +221,9 @@ main{padding:12px 12px 90px;gap:14px}
 .ocr-row{display:flex;gap:6px;align-items:center}
 .ocr-row input[type=text]{flex:1;min-width:0;height:42px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.3);color:#fff;padding:0 8px}
 .ocr-row input[type=checkbox]{width:24px;height:24px}
+.ocr-sec{font-weight:900;margin-top:6px}.ocr-sec small{font-weight:400;color:var(--muted)}
+.ocr-row .del{width:42px;height:42px;flex:0 0 42px;border-radius:10px;background:rgba(255,90,110,.16);border:1px solid rgba(255,90,110,.4)}
+.sc-prev{display:flex;flex-direction:column;gap:8px;margin:8px 0}.sc-prev>div{padding:10px;border-radius:12px;background:rgba(255,255,255,.06);font-size:14px;line-height:1.5}.sc-prev .me{color:#7dffc4}.sc-prev .re{color:#ffd56b}
 .field{width:100%;height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.3);color:#fff;padding:0 10px}
 .photo-stage{position:relative;width:100%;aspect-ratio:1/1;border-radius:18px;overflow:hidden;background:#0b1530}
 .photo-stage canvas{width:100%;height:100%;display:block;touch-action:none}
@@ -599,7 +607,10 @@ var BUILTIN_THEMES = [
   { id: 'fruits', name: '水果市場', en: 'Fruits', emo: '🍎', words: W_('apple,banana,grape,orange,strawberry,watermelon,dragon fruit,peach,cherry,lemon,pineapple,mango') },
   { id: 'colors', name: '賽車顏色', en: 'Colors', emo: '🎨', words: W_('red,blue,green,yellow,purple,black,white,brown') },
   { id: 'numbers', name: '數字倒數', en: 'Numbers', emo: '🔢', words: W_('one,two,three,four,five,six,seven,eight,nine,ten') },
-  { id: 'food', name: '美食餐廳', en: 'Food', emo: '🍔', words: W_('bread,cake,cookie,pizza,burger,fries,egg,milk,juice,ice cream,candy,cheese,carrot,corn') }
+  { id: 'food', name: '美食餐廳', en: 'Food', emo: '🍔', words: W_('bread,cake,cookie,pizza,burger,fries,egg,milk,juice,ice cream,candy,cheese,carrot,corn') },
+  // 課本第 22 頁（拍照匯入的第一份測試資料）
+  { id: 'world', name: '環遊世界', en: 'Around the World', emo: '🌍', words: W_('country,flag,music,capital,passport,food,currency,language,clothing'),
+    sentences: ['How many languages can you speak?', 'We need a passport to travel to another country.'] }
 ];
 
 // RPG：simple 模式所有句子 3～5 個字
@@ -707,6 +718,19 @@ var RPG_SCENES = [
       bad: [['She is on the moon.', 'She is riding a rocket to the moon.', 'The moon? That is too far! 🌙'], ['She is in my pocket.', 'She is hiding in my pocket.', 'Your pocket is too small! 👖']] },
     { q: 'Here is your mom!', qa: 'Look! Here is your mom. You are safe now!', ok: ['Thank you, officer!', 'Thank you so much, officer!'],
       bad: [['Who is she?', 'Who is she? I do not know her.', 'Haha! Give your mom a hug! 🤗'], ['I want the police car.', 'Can I drive your police car?', 'You are too little to drive! 🚓']] }
+  ] },
+  // 課本第 22 頁的句型產生的對話（re = 答對後 NPC 的回應）
+  { id: 'world', name: '環遊世界', en: 'Around the World', emo: '🌍', npc: '🧑‍💼', npcName: 'Travel Guide', bg: 'rgba(80,200,255,.16)', rounds: [
+    { q: 'Where are you going?', qa: 'Hello! Which country do you want to visit?', ok: ['I am going to Japan.', 'I want to visit Japan with my family.'], re: 'Japan is a beautiful country! 🗾',
+      bad: [['I am going to the moon.', 'I want to visit the moon by bus.', 'The moon is not a country! 🌙'], ['I am going to bed.', 'I want to visit my bed right now.', 'Sleepy? We are traveling! 😴']] },
+    { q: 'What do we need?', qa: 'We want to travel to another country. What do we need?', ok: ['We need a passport.', 'We need a passport to travel to another country.'], re: 'Yes! Here is your passport. 🛂',
+      bad: [['We need a banana.', 'We need a banana to travel to another country.', 'A banana? You cannot fly with a banana! 🍌'], ['We need a pillow.', 'We need a pillow to travel to another country.', 'A pillow is for sleeping! 🛏️']] },
+    { q: 'How many languages can you speak?', qa: 'I can speak English and Japanese. How many languages can you speak?', ok: ['I can speak two languages.', 'I can speak two languages, Chinese and English.'], re: 'Wow, two languages! Great job! 🗣️',
+      bad: [['I can speak cat.', 'I can speak cat language. Meow!', 'Meow? Cats cannot talk! 🐱'], ['I can eat two languages.', 'I can eat two languages for lunch.', 'You cannot eat a language! 😆']] },
+    { q: 'Now you ask me!', qa: 'Now it is your turn. Ask me a question!', ok: ['How many languages can you speak?', 'How many languages can you speak?'], re: 'I can speak three languages! 🌏',
+      bad: [['How many socks can you eat?', 'How many socks can you eat for lunch?', 'Socks? That is so silly! 🧦'], ['How many languages can you sleep?', 'How many languages can you sleep in?', 'Haha! You speak a language! 💤']] },
+    { q: 'Look! What is this?', qa: 'Look at this money. Do you know what it is?', ok: ['It is the currency.', 'It is the currency of Japan.'], re: 'Yes! We use it to buy food. 💴',
+      bad: [['It is a cookie.', 'It is a round chocolate cookie.', 'Do not eat the money! 🍪'], ['It is a flag.', 'It is the flag of Japan.', 'No, a flag is on a pole! 🏁']] }
   ] }
 ];
 
@@ -1588,7 +1612,7 @@ var fallback2D = {
     x.restore();
   }
 };
-App.use2DFallback = function (err) { if (App._3d) return; fallback2D.start(err && err.message); };
+App.use2DFallback = function (err) { if (App._3d) return; App._3dErr = (err && err.message) || String(err || '未知錯誤'); fallback2D.start(App._3dErr); garageFallbackNote(); };
 App.on3DReady = function (api) {
   App._3d = api;
   if (fallback2D.active && fallback2D.cv) { fallback2D.cv.remove(); fallback2D.cv = null; fallback2D.active = false; }
@@ -1596,6 +1620,7 @@ App.on3DReady = function (api) {
   try { api.mount($('stageHome')); api.setCar(carById(S.carId)); api.setGear(S.equippedGear); api.setGearLevel(levelOf(S.stars)); } catch (e) { console.warn(e); }
   if (S.glbPick && BUILTIN_GLB[S.glbPick]) setTimeout(function () { loadBuiltinGlb(S.glbPick, true); }, 300);
   api.onTap = function () { speak(carById(S.carId).say); };
+  garageUpgrade3D();
 };
 App.inView = function (id) { return !!inView[id]; };
 var inView = { stageHome: true, carwash: true };
@@ -2059,7 +2084,7 @@ function renderThemes() {
   $('themeGrid').innerHTML = all.map(function (t) {
     return '<button class="tile' + (t.id === S.themeId ? ' on' : '') + '" data-action="pick-theme" data-id="' + esc(t.id) + '"><span class="emo">' + esc(t.emo || '📘') + '</span><div><b>' + esc(t.name) + '</b><small>' + esc(t.en || 'My Words') + ' · ' + (t.words || []).length + ' 字</small>' +
       (t.custom ? '<br><span class="tag cyan">自訂</span> <span class="tag" style="background:#5a1a22;color:#ffb3b3;cursor:pointer" role="button" data-action="del-theme" data-id="' + esc(t.id) + '">🗑️ 刪除</span>' : '') + '</div></button>';
-  }).join('') + '<button class="tile" data-action="open-ocr"><span class="emo">➕</span><div><b>新增自訂主題</b><small>拍繪本自動辨識</small></div></button>' + '<button class="tile" data-action="open-backup"><span class="emo">💾</span><div><b>備份 / 還原</b><small>自訂主題不見時用</small></div></button>';
+  }).join('') + '<button class="tile" data-action="open-ocr"><span class="emo">➕</span><div><b>新增自訂主題</b><small>拍課本 / 繪本自動辨識</small></div></button>' + '<button class="tile" data-action="open-backup"><span class="emo">💾</span><div><b>備份 / 還原</b><small>自訂主題不見時用</small></div></button>';
   $('curThemeName').textContent = curTheme().name;
 }
 
@@ -2483,15 +2508,22 @@ Pron.pick = function () {
 };
 
 /* ---- 8.6 RPG 角色扮演 ---- */
+// 內建場景 + 拍課本匯入產生的場景（存在自訂主題的 scene 欄位裡，跟主題一起存雲端）
+function allScenes() {
+  return RPG_SCENES.concat((S.customThemes || []).filter(function (t) { return t && t.scene && t.scene.rounds && t.scene.rounds.length; }).map(function (t) {
+    return Object.assign({ npc: '🧑‍🏫', npcName: 'Teacher', emo: t.emo || '📖', bg: 'rgba(120,140,255,.16)' }, t.scene, { id: 'cs_' + t.id, custom: true, themeId: t.id });
+  }));
+}
 Games.rpg = function () {
   G = { kind: 'rpg' };
   var mode = S.settings.rpgMode;
   openModal('🎭 RPG 情境角色扮演', '<div class="game-area" id="ga"></div>', { voice: true });
   $('ga').innerHTML = '<div class="seg" style="grid-template-columns:1fr 1fr;margin:0"><button class="chip' + (mode === 'simple' ? ' on' : '') + '" data-action="rpg-mode" data-mode="simple">⭐ 簡單單句</button><button class="chip' + (mode === 'adv' ? ' on' : '') + '" data-action="rpg-mode" data-mode="adv">⭐⭐ 進階短句</button></div>' +
-    '<div class="two scene-list">' + RPG_SCENES.map(function (s) { return '<button class="tile" style="background:' + s.bg + '" data-action="rpg-scene" data-id="' + s.id + '"><span class="emo">' + s.emo + ' ' + s.npc + '</span><div><b>' + esc(s.name) + '</b><small>' + esc(s.en) + '</small></div></button>'; }).join('')  + '</div>';
+    '<div class="two scene-list">' + allScenes().map(function (s) { return '<button class="tile" style="background:' + esc(s.bg) + '" data-action="rpg-scene" data-id="' + esc(s.id) + '"><span class="emo">' + esc(s.emo) + ' ' + esc(s.npc) + '</span><div><b>' + esc(s.name) + '</b><small>' + esc(s.en) + '</small>' + (s.custom ? '<br><span class="tag cyan">📖 課本匯入</span>' : '') + '</div></button>'; }).join('') +
+    '<button class="tile" data-action="open-ocr" data-t="2"><span class="emo">📖 ➕</span><div><b>拍課本產生對話</b><small>Import a textbook page</small></div></button></div>';
 };
 Games.rpgScene = function (id) {
-  var s = RPG_SCENES.filter(function (x) { return x.id === id; })[0]; if (!s) return;
+  var s = allScenes().filter(function (x) { return x.id === id; })[0]; if (!s) return;
   G = { kind: 'rpg', scene: s, r: 0, adv: S.settings.rpgMode === 'adv' };
   Games.rpgRound();
 };
@@ -2526,7 +2558,9 @@ Games.rpgPick = function (el) {
     var ms = document.querySelectorAll('#ga .mission'), cur = ms[G.r];
     if (cur) { cur.classList.remove('cur'); cur.classList.add('done'); if (G.spoke) cur.insertAdjacentHTML('beforeend', '<i class="mic">🎤</i>'); }
     if (G.spoke) setTimeout(function () { addStars(3, cur || el); toast('🎤 開口完成任務 +3 ⭐'); }, 700);
-    setTimeout(function () { if (!$('ga') || G.kind !== 'rpg') return; G.r++; Games.rpgRound(); }, 2400);
+    var re = G.scene.rounds[G.r] && G.scene.rounds[G.r].re, wait = 2400;
+    if (re) { wait = 4600; setTimeout(function () { if (!$('npcB') || G.kind !== 'rpg') return; $('npcB').innerHTML = esc(re) + ' <button data-action="say" data-text="' + esc(re) + '" style="background:none;font-size:20px">🔊</button>'; speak(re); }, 1900); }
+    setTimeout(function () { if (!$('ga') || G.kind !== 'rpg') return; G.r++; Games.rpgRound(); }, wait);
   } else {
     el.classList.remove('oops'); void el.offsetWidth; el.classList.add('oops'); boing();
     $('npcB').innerHTML = '😂 ' + esc(o.fb) + ' <small style="color:#6a7a9a">再試一次！</small>';
@@ -2809,15 +2843,27 @@ function openGarage() {
     '<div id="gOut"></div>' +
     '<p class="note">GLB 規格：Draco 壓縮、15k–30k 面、貼圖 ≤1024px、車長 4.2m、輪底貼齊地面。節點名稱 Car_Body、Wheel_FL/FR/RL/RR、Mount_Roof/Hood/SideL/SideR 會自動對應；缺少節點也能載入。</p>');
   var host = $('garageHost');
-  if (App._3d) { App._3d.mount(host); modalCleanup = function () { App._3d.setDrive(false); App._3d.mount($('stageHome')); }; }
+  if (App._3d) { garageMount3D(host); }
   else {
-    var c = document.createElement('canvas'); host.insertBefore(c, host.firstChild);
+    var c = document.createElement('canvas'); c.id = 'garage2d'; host.insertBefore(c, host.firstChild);
     requestAnimationFrame(function () {
       var r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); c.width = r.width * d; c.height = r.height * d;
       var x = c.getContext('2d'), L = c.width * 0.8; drawCar(x, carById(S.carId), c.width * 0.1, c.height * 0.78, L, {});
     });
-    $('gOut').innerHTML = '<p class="note">⚠️ 3D 引擎沒有載入成功（可能是網路或裝置不支援 WebGL），目前顯示 2D 版本。裝備與 GLB 匯入需要 3D。</p>';
+    if (App._3dErr) garageFallbackNote();
+    else { $('gBadge').textContent = '載入 3D…'; $('gOut').innerHTML = '<p class="note">⏳ 3D 引擎載入中，好了會自動切換成 3D…</p>'; }
   }
+}
+function garageMount3D(host) { App._3d.mount(host); modalCleanup = function () { App._3d.setDrive(false); App._3d.mount($('stageHome')); }; }
+function garageUpgrade3D() {
+  var host = $('garageHost'); if (!host || !App._3d) return;
+  var c = $('garage2d'); if (c) c.remove();
+  garageMount3D(host); $('gBadge').textContent = '3D'; garageOut('');
+}
+function garageFallbackNote() {
+  if (!$('garageHost')) return;
+  $('gBadge').textContent = '2D';
+  garageOut('<p class="note">⚠️ 3D 引擎沒有載入成功，目前顯示 2D 版本。裝備與 GLB 匯入需要 3D。<br><small>原因：' + esc(App._3dErr || '') + '</small></p>');
 }
 function garageOut(html) { var o = $('gOut'); if (o) o.innerHTML = html; }
 
@@ -2947,19 +2993,24 @@ function addToMyCards(word, imgData) {
 /* ---------------- 11. 拍照建卡 & 繪本 OCR（Tesseract.js 按需載入） ---------------- */
 var OCR = { files: [], rows: [], cardImg: null };
 var STOP = 'the,a,an,and,or,is,are,am,was,were,be,to,of,in,on,at,it,he,she,we,they,you,i,his,her,my,your,our,their,this,that,with,for,as,by,from,but,not,no,yes,so,do,does,did,have,has,had,can,will,me,him,them,us,its,up,down,out,into,then,there,here,what,who,how,where,when,all,one,said,says,too,very,just,oh'.split(',');
-function openOcr() {
-  openModal('📸 拍照 / 繪本 OCR', '<div class="seg" style="grid-template-columns:1fr 1fr;margin:0 0 10px"><button class="chip on" id="ocrTab1" data-action="ocr-tab" data-t="1">📷 單字拍照建卡</button><button class="chip" id="ocrTab2" data-action="ocr-tab" data-t="2">📚 繪本批量 OCR</button></div>' +
+function openOcr(el) {
+  openModal('📸 拍照 / 課本匯入', '<div class="seg" style="grid-template-columns:1fr 1fr;margin:0 0 10px"><button class="chip on" id="ocrTab1" data-action="ocr-tab" data-t="1">📷 單字拍照建卡</button><button class="chip" id="ocrTab2" data-action="ocr-tab" data-t="2">📖 課本 / 繪本匯入</button></div>' +
     '<div id="ocrP1" class="flex-col" style="gap:10px"><div class="choice" id="cardPrev" style="min-height:160px;font-size:40px">📷</div>' +
     '<button class="big-btn gold" data-action="card-photo">📷 拍一張東西的照片</button>' +
     '<input class="field" id="cardEn" placeholder="英文單字（例如 apple）"><button class="big-btn green" data-action="card-save">🃏 存成單字卡</button></div>' +
-    '<div id="ocrP2" class="flex-col hidden" style="gap:10px"><p class="sub">拍繪本內頁，自動找出英文單字並配對中文。第一次使用會下載辨識引擎（約 6 MB），請保持連線；辨識時畫面會停幾秒。</p>' +
-    '<button class="big-btn gold" data-action="ocr-pick">🖼️ 選擇繪本照片（可多張）</button><div class="tiny" id="ocrFiles">尚未選擇照片</div>' +
-    '<label class="tiny" style="justify-content:flex-start;gap:8px;font-size:14px;color:#fff"><input type="checkbox" id="ocrSplit" style="width:22px;height:22px"> 雙頁切割（一張照片含左右兩頁）</label>' +
-    '<button class="big-btn green" data-action="ocr-run">🔍 開始辨識</button><div class="bar cyan"><i id="ocrBar"></i></div><div class="tiny" id="ocrStat"></div>' +
+    '<div id="ocrP2" class="flex-col hidden" style="gap:10px"><p class="sub">拍課本（Vocabulary / Sentence Patterns）或繪本內頁，找出單字和句型。句型會自動變成「RPG 角色扮演」的對話。</p>' +
+    '<button class="big-btn gold" data-action="ocr-pick">🖼️ 選擇課本 / 繪本照片（可多張）</button><div class="tiny" id="ocrFiles">尚未選擇照片</div>' +
+    '<button class="big-btn green hidden" id="ocrAiBtn" data-action="ocr-ai">🤖 Claude 辨識（單字＋句型，最準）</button>' +
+    '<label class="tiny" style="justify-content:flex-start;gap:8px;font-size:14px;color:#fff"><input type="checkbox" id="ocrSplit" style="width:22px;height:22px"> 雙頁切割（一張照片含左右兩頁，離線辨識用）</label>' +
+    '<button class="big-btn" id="ocrRunBtn" data-action="ocr-run">🔍 離線辨識（只找單字，句型請自己打）</button><div class="bar cyan"><i id="ocrBar"></i></div><div class="tiny" id="ocrStat"></div>' +
     '<div class="ocr-list" id="ocrList"></div><div id="ocrActions" class="hidden flex-col" style="gap:8px">' +
     '<div class="row" style="margin:0"><button class="big-btn" data-action="ocr-all">☑️ 全選/取消</button><button class="big-btn red" data-action="ocr-del">🗑️ 刪除勾選</button></div>' +
-    '<input class="field" id="ocrName" placeholder="主題名稱，例如：好餓的毛毛蟲"><button class="big-btn gold" data-action="ocr-import">✅ 匯入成自訂主題</button></div></div>');
-  OCR.files = []; OCR.rows = []; OCR.cardImg = null;
+    '<div class="ocr-sec">💬 句型 Sentence Patterns <small>會用來產生角色扮演對話，可以修改</small></div><div class="ocr-list" id="ocrSents"></div>' +
+    '<button class="big-btn" data-action="ocr-sent-add">➕ 加一個句型</button>' +
+    '<input class="field" id="ocrName" placeholder="主題名稱，例如：環遊世界"><button class="big-btn gold" id="ocrImportBtn" data-action="ocr-import">✅ 匯入成自訂主題＋角色扮演</button></div></div>');
+  OCR.files = []; OCR.rows = []; OCR.sents = []; OCR.meta = null; OCR.ran = false; OCR.cardImg = null;
+  if (el && el.getAttribute && el.getAttribute('data-t') === '2') ACTIONS['ocr-tab'](el);
+  aiInit().then(function (s) { var b = $('ocrAiBtn'); if (s && AI.img && b) { b.classList.remove('hidden'); var r = $('ocrRunBtn'); if (r) r.classList.remove('green'); } });
 }
 // OCR 引擎：直接在網頁主執行緒跑 Tesseract 核心（不用 Worker），App 內預覽也能用
 var OcrEng = { mod: null, api: null, loading: null, onPct: null };
@@ -3189,7 +3240,7 @@ function runOcr() {
     if (need.length) step('🌐 幫新單字找中文…');
     return ocrTranslate(need).then(function (tr) {
       OCR.rows = keys.map(function (k) { var d = DICT[k]; return { en: k, zh: d ? d.zh : (tr[k] || ''), emo: d ? d.emo : '', on: !!d }; });
-      renderOcrRows(); bar.style.width = '100%';
+      OCR.ran = true; renderOcrRows(); bar.style.width = '100%';
       var nz = OCR.rows.filter(function (r) { return r.zh; }).length;
       step(keys.length ? '✅ 找到 ' + keys.length + ' 個單字（' + nz + ' 個已有中文）。勾選的會被刪除，刪除前可以修改。' : '⚠️ 沒有找到英文單字。請正面拍、靠近一點讓字變大，或試試「雙頁切割」。');
     });
@@ -3198,17 +3249,191 @@ function runOcr() {
     step('❌ 辨識失敗：' + msg);
   });
 }
+// 匯入完成：存檔（本機＋雲端），有對話就打開預覽
+function finishImport(th) {
+  S.customThemes.push(th); S.themeId = th.id; var okSave = saveNow(); renderThemes();
+  cheer(); askPersist(); if (Cloud.ready) Cloud.notify = true;
+  toast((th.scene ? '📖' : '📚') + ' 已匯入「' + esc(th.name) + '」' + th.words.length + ' 個單字' + (th.sentences ? '、' + th.sentences.length + ' 個句型' : '') + (okSave ? '，已存檔' : '（這個環境不能存檔，請用「備份碼」保存）'), 3500);
+  if (th.scene) return showScenePreview(th, true);
+  closeModal(); $('themes').scrollIntoView({ behavior: 'smooth' });
+  // 沒有雲端存檔的開啟方式（GitHub 網址、主畫面 App）：提醒存一份備份檔，免得 Safari 清掉資料
+  if (!Cloud.ready) setTimeout(function () { openModal('💾 要順便存一份備份嗎？', '<p class="sub">這個開啟方式（' + esc(ENV.where) + '）的資料只存在這支手機的瀏覽器裡，Safari 有時會自動清掉。存一份備份檔到「檔案」App，主題不見時就能還原。</p><div class="row"><button class="big-btn gold" data-action="backup-file">💾 存成備份檔</button><button class="big-btn" data-action="backup-file-later">先不用</button></div><p class="tiny" id="bkOut"></p>'); }, 1200);
+}
+function showScenePreview(t, fresh) {
+  var sc = t.scene, rs = sc.rounds;
+  openModal('🎭 ' + t.name + '：角色扮演對話', '<p class="sub">' + (fresh ? '已存好！' : '') + '用課本句型產生了 ' + rs.length + ' 回合對話（' + (sc.by === 'claude' ? '🤖 Claude 編寫' : '📐 依句型自動組合') + '）。在「RPG 角色扮演」裡找「' + esc(t.name) + '」就能玩，⭐ 簡單 / ⭐⭐ 進階都有。</p>' +
+    '<div class="sc-prev">' + rs.map(function (r, i) {
+      return '<div><b>' + (i + 1) + '.</b> ' + esc(sc.npc) + ' ' + esc(r.q) + '<br><span class="me">🧒 ' + esc(r.ok[0]) + '</span>' + (r.re ? '<br><span class="re">' + esc(sc.npc) + ' ' + esc(r.re) + '</span>' : '') +
+        '<br><small style="color:var(--muted)">⭐⭐ ' + esc(r.qa) + ' → ' + esc(r.ok[1]) + '</small></div>';
+    }).join('') + '</div>' +
+    '<div class="row"><button class="big-btn gold" data-action="scene-play" data-id="' + esc(t.id) + '">▶️ 馬上玩</button><button class="big-btn" data-action="scene-regen" data-id="' + esc(t.id) + '">🔄 重新產生</button></div>' +
+    (!Cloud.ready ? '<button class="big-btn" data-action="backup-file">💾 存一份備份檔（這個開啟方式沒有雲端存檔）</button><p class="tiny" id="bkOut"></p>' : '') +
+    '<button class="big-btn" data-action="close-modal">✅ 完成</button>');
+}
+
+/* ---- 課本匯入：Claude 看照片（發布成 Claude 網址時才有），沒有就用離線 OCR + 句型規則 ---- */
+var AI = { p: null, s: null, img: false };
+function aiInit() {
+  if (AI.p) return AI.p;
+  AI.p = waitClaude().then(function (c) { return c ? c.use('sample') : null; }).then(function (s) {
+    if (!s) return null; AI.s = s;
+    return Promise.resolve(typeof s.limits === 'function' ? s.limits() : null).then(function (l) { AI.img = !!(l && l.images); return s; }, function () { return s; });
+  }).catch(function () { return null; });
+  return AI.p;
+}
+function aiJson(t) { t = String(t || ''); var a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b <= a) throw new Error('Claude 的回覆格式不對'); return JSON.parse(t.slice(a, b + 1)); }
+function aiAsk(prompt, opts) {
+  return aiInit().then(function (s) { if (!s) throw new Error('這個開啟方式沒有 Claude'); return s(prompt, Object.assign({ modelTier: 'default' }, opts || {})); }).then(function (r) { return aiJson(r && r.text); });
+}
+function aiErr(e) { var c = e && e.code; return c === 'not_granted' ? '沒有允許使用 Claude' : c === 'rate_limited' ? 'Claude 現在太忙，請過一分鐘再試' : ((e && e.message) || '連線失敗'); }
+function cleanStr(v, n) { return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n || 160) : ''; }
+function imgBlob(file) {
+  return new Promise(function (res, rej) {
+    readImage(file, function (c) {
+      if (!c) return rej(new Error('照片讀取失敗'));
+      if (!c.toBlob) { var c2 = document.createElement('canvas'); c2.width = c.naturalWidth || c.width; c2.height = c.naturalHeight || c.height; c2.getContext('2d').drawImage(c, 0, 0); c = c2; }
+      c.toBlob(function (b) { b ? res(b) : rej(new Error('照片轉檔失敗')); }, 'image/jpeg', 0.85);
+    }, 1800);
+  });
+}
+var AI_READ = 'These photos show a page of an English textbook (or picture book) for young children in Taiwan.\n' +
+  'Find (1) the vocabulary taught on the page: usually the labels under the pictures, e.g. in a "Vocabulary" box; and (2) the sentence patterns: whole example sentences, e.g. in a "Sentence Patterns" box or speech bubbles.\n' +
+  'Ignore page numbers, section titles such as "Vocabulary", and words printed inside the pictures. Join sentences that wrap onto two lines. Keep the spelling and punctuation exactly as printed. If you see no sentences, return an empty list.\n' +
+  'Reply with JSON only, nothing else:\n{"title_zh":"short topic name in Traditional Chinese (Taiwan), at most 6 characters","title_en":"short English topic name","emo":"one emoji for the topic","words":[{"en":"word as printed, lowercase","zh":"Traditional Chinese meaning (Taiwan)","emo":"one emoji"}],"sentences":["..."]}';
+function runAi() {
+  if (!OCR.files.length) { toast('請先選擇照片'); return; }
+  var stat = $('ocrStat'), bar = $('ocrBar'), btn = $('ocrAiBtn');
+  stat.textContent = '⏳ 準備照片…'; bar.style.width = '10%'; if (btn) btn.disabled = true;
+  Promise.all(OCR.files.slice(0, 4).map(imgBlob)).then(function (blobs) {
+    stat.textContent = '🤖 Claude 正在看課本…（約 10～30 秒）'; bar.style.width = '45%';
+    return aiAsk(AI_READ, { images: blobs });
+  }).then(function (j) {
+    var seen = {};
+    OCR.rows = (Array.isArray(j.words) ? j.words : []).map(function (w) {
+      var en = cleanStr(w && w.en, 40).toLowerCase().replace(/[^a-z' -]/g, '').trim(), d = DICT[en];
+      if (!en || seen[en]) return null; seen[en] = 1;
+      return { en: en, zh: cleanStr(w.zh, 20) || (d ? d.zh : ''), emo: cleanStr(w.emo, 8) || (d ? d.emo : ''), on: true };
+    }).filter(Boolean).slice(0, 60);
+    OCR.sents = (Array.isArray(j.sentences) ? j.sentences : []).map(function (t) { return cleanStr(t, 160); }).filter(function (t) { return /[a-z]/i.test(t); }).slice(0, 12);
+    OCR.meta = { en: cleanStr(j.title_en, 40), emo: cleanStr(j.emo, 8) };
+    var nm = $('ocrName'); if (nm && !nm.value && j.title_zh) nm.value = cleanStr(j.title_zh, 20);
+    OCR.ran = true; renderOcrRows(); bar.style.width = '100%';
+    stat.textContent = '✅ 找到 ' + OCR.rows.length + ' 個單字、' + OCR.sents.length + ' 個句型。可以直接修改，再按最下面的「匯入」。';
+  }).catch(function (e) { bar.style.width = '0%'; stat.textContent = '❌ Claude 辨識失敗：' + aiErr(e) + '。可以改用「離線辨識」。'; })
+    .then(function () { if (btn) btn.disabled = false; });
+}
+// 產生角色扮演對話：有 Claude 就請 Claude 寫，失敗或沒有就用句型規則組
+function makeScene(t) {
+  var sents = t.sentences || [];
+  return aiInit().then(function (s) {
+    if (!s) return null;
+    return aiAsk(aiScenePrompt(t, sents)).then(function (j) { var sc = cleanScene(j, t); sc.by = 'claude'; return sc; });
+  }).catch(function (e) { diag('🎭 Claude 產生對話失敗，改用規則：' + aiErr(e)); return null; }).then(function (sc) { return sc || genSceneOffline(t, sents); });
+}
+function aiScenePrompt(t, sents) {
+  return 'Write a role-play dialogue game for a 5-year-old child in Taiwan who is learning English.\n' +
+    'Topic: ' + t.name + (t.en ? ' (' + t.en + ')' : '') + '\nVocabulary: ' + (t.words || []).map(function (w) { return w.en; }).join(', ') +
+    '\nSentence patterns from the textbook:\n- ' + sents.join('\n- ') + '\n\n' +
+    'Make 4 to 6 rounds in a fun real-life place that fits the topic. In each round the NPC says a line, and the child picks the right reply from 3 choices: 1 right and 2 silly wrong ones.\n' +
+    'Rules:\n- Every sentence pattern must be practised. The child must say each pattern (or a reply built from it) in at least one round. If a pattern is a question, also make one round where the NPC asks it and the child answers, and one where the child asks it.\n' +
+    '- Use the vocabulary words often.\n- Every line has a simple version (3 to 7 words) and an advanced version (one natural sentence, at most 14 words).\n' +
+    '- Wrong choices use the same grammar as the right one but are clearly silly and funny (wrong object, an animal, nonsense). Never rude or scary. Each has a short funny NPC reaction ending with one emoji.\n' +
+    '- "re" is the NPC\'s short friendly reply after the right answer, ending with one emoji.\n' +
+    'Reply with JSON only, nothing else:\n{"npc":"one emoji for the NPC","npcName":"English role name","emo":"one emoji for the place","en":"English scene name, 2-3 words","rounds":[{"q":"NPC simple","qa":"NPC advanced","ok":["child simple","child advanced"],"re":"NPC reply","bad":[["silly simple","silly advanced","NPC reaction"],["silly simple","silly advanced","NPC reaction"]]}]}';
+}
+var SCENE_BG = ['rgba(80,200,255,.16)', 'rgba(255,150,60,.16)', 'rgba(150,120,255,.18)', 'rgba(60,220,160,.16)', 'rgba(255,100,160,.16)'];
+function cleanScene(j, t) {
+  var rounds = (j && Array.isArray(j.rounds) ? j.rounds : []).map(function (r) {
+    if (!r || typeof r !== 'object') return null;
+    var ok = Array.isArray(r.ok) ? r.ok : [r.ok], o0 = cleanStr(ok[0]), o1 = cleanStr(ok[1]) || o0, q = cleanStr(r.q), qa = cleanStr(r.qa) || q;
+    var bad = (Array.isArray(r.bad) ? r.bad : []).map(function (b) {
+      if (!Array.isArray(b)) return null; var b0 = cleanStr(b[0]), b1 = cleanStr(b[1]) || b0;
+      return b0 ? [b0, b1, cleanStr(b[2]) || 'Haha, that is silly! 😆'] : null;
+    }).filter(Boolean).slice(0, 2);
+    if (!q || !o0 || bad.length < 2) return null;
+    var out = { q: q, qa: qa, ok: [o0, o1], bad: bad }, re = cleanStr(r.re); if (re) out.re = re; return out;
+  }).filter(Boolean).slice(0, 8);
+  if (rounds.length < 2) throw new Error('Claude 寫的對話不完整');
+  return { name: t.name, en: cleanStr(j.en, 40) || t.en || 'My Lesson', emo: cleanStr(j.emo, 8) || t.emo || '📖', npc: cleanStr(j.npc, 8) || '🧑‍🏫', npcName: cleanStr(j.npcName, 30) || 'Teacher',
+    bg: SCENE_BG[(S.customThemes || []).length % SCENE_BG.length], rounds: rounds };
+}
+// ---- 離線規則：把句型變成對話 ----
+var SILLY = [['banana', '🍌'], ['potato', '🥔'], ['dinosaur', '🦖'], ['sock', '🧦'], ['frog', '🐸'], ['cupcake', '🧁'], ['pillow', '🛏️'], ['rocket', '🚀']];
+function sentAnswer(s, vocab) {
+  var t = s.replace(/[?.!\s]+$/, '').trim(), m;
+  var fx = function (v) { return v.replace(/\byour\b/gi, 'my').replace(/\byou\b/gi, 'me'); };
+  if ((m = t.match(/^how many (.+?) (can|do) you (.+)$/i))) return (m[2].toLowerCase() === 'can' ? 'I can ' : 'I ') + fx(m[3]) + ' two ' + m[1] + '.';
+  if ((m = t.match(/^can you (.+)$/i))) return 'Yes, I can ' + fx(m[1]) + '.';
+  if ((m = t.match(/^do you like (.+)$/i))) return 'Yes, I like ' + fx(m[1]) + '.';
+  if ((m = t.match(/^do you (.+)$/i))) return 'Yes, I do.';
+  if ((m = t.match(/^are you (.+)$/i))) return 'Yes, I am ' + fx(m[1]) + '.';
+  if ((m = t.match(/^is (it|this|that) (.+)$/i))) return 'Yes, it is ' + m[2] + '.';
+  if (/^what('s| is) (this|that)$/i.test(t) && vocab[0]) return 'It is ' + article(vocab[0]) + ' ' + vocab[0] + '.';
+  if (/^what \w+ do you like$/i.test(t) && vocab[0]) return 'I like ' + vocab[0] + '.';
+  if (/^how are you$/i.test(t)) return 'I am fine, thank you.';
+  if (/^how old are you$/i.test(t)) return 'I am five years old.';
+  return null;
+}
+// 把句子裡的一個名詞換成好笑的東西，當作錯誤選項
+function sillyVariant(s, vocab, sw, nth) {
+  var tk = s.split(' '), cand = [], DET = ['a', 'an', 'the', 'my', 'your', 'two', 'three', 'some', 'another', 'this', 'that'];
+  tk.forEach(function (w, i) {
+    var c = w.toLowerCase().replace(/[^a-z]/g, '');
+    if (vocab.some(function (v) { return c === v || c === v + 's'; })) cand.push([i, 2]);
+    else if (i > 0 && DET.indexOf(tk[i - 1].toLowerCase()) >= 0 && c.length >= 3 && STOP.indexOf(c) < 0) cand.push([i, 1]);
+  });
+  cand.sort(function (a, b) { return b[1] - a[1]; });
+  var pick = cand.length ? cand[Math.min(nth || 0, cand.length - 1)][0] : tk.length - 1;
+  var orig = tk[pick], core = orig.replace(/[^A-Za-z]/g, ''), punct = orig.slice(orig.indexOf(core) + core.length);
+  var plural = /s$/i.test(core) && !vocab.some(function (v) { return v === core.toLowerCase(); }) && core.length > 3;
+  var word = sw[0] + (plural ? (/o$/.test(sw[0]) ? 'es' : 's') : '');
+  tk[pick] = word + punct;
+  if (pick > 0 && /^an?$/i.test(tk[pick - 1])) tk[pick - 1] = article(word);
+  var t = tk.join(' ');
+  return { t: t.charAt(0).toUpperCase() + t.slice(1), fb: word.charAt(0).toUpperCase() + word.slice(1) + '? Haha, that is so silly! ' + sw[1] };
+}
+function genSceneOffline(t, sents) {
+  var words = (t.words || []).filter(function (w) { return w && w.en; }), vocab = words.map(function (w) { return w.en.toLowerCase(); });
+  var sl = shuffle(SILLY), k = 0, rounds = [];
+  function add(q, qa, ok, re) {
+    var b1 = sillyVariant(ok, vocab, sl[k % sl.length], 0), b2 = sillyVariant(ok, vocab, sl[(k + 1) % sl.length], 1); k += 2;
+    var r = { q: q, qa: qa, ok: [ok, ok], bad: [[b1.t, b1.t, b1.fb], [b2.t, b2.t, b2.fb]] }; if (re) r.re = re; rounds.push(r);
+  }
+  // 暖身：認一個課本單字
+  var wv = words.filter(function (w) { return w.emo && w.emo !== '🔤'; });
+  if (wv.length >= 3) {
+    var a = wv[0], o = wv.slice(1, 3);
+    rounds.push({ q: 'What is this? ' + a.emo, qa: 'Look at this picture ' + a.emo + '. What is it?', ok: ['It is ' + article(a.en) + ' ' + a.en + '.', 'It is ' + article(a.en) + ' ' + a.en + '.'], re: 'Yes! ' + a.en.charAt(0).toUpperCase() + a.en.slice(1) + '! ' + a.emo,
+      bad: o.map(function (w) { var x = 'It is ' + article(w.en) + ' ' + w.en + '.'; return [x, x, 'No, that is ' + article(w.en) + ' ' + w.en + ' ' + w.emo + '. Look again!']; }) });
+  }
+  sents.slice(0, 5).forEach(function (s) {
+    if (!/[.?!]$/.test(s)) s += '.';
+    var isQ = /\?$/.test(s), ans = isQ ? sentAnswer(s, vocab) : null;
+    var kw = vocab.filter(function (v) { return new RegExp('\\b' + v.replace(/[^a-z ]/g, '') + 's?\\b', 'i').test(s); })[0];
+    if (isQ && ans) {
+      add(s, s, ans, 'Great answer! 👍');
+      add('Now you ask me!', 'Now it is your turn. Ask me a question!', s, ans.replace(/\btwo\b/, 'three').replace(/^Yes, /, 'Yes! ') + ' 😊');
+    } else if (isQ) add('Ask me a question!', 'Now it is your turn. Ask me a question!', s, 'Good question! 😊');
+    else add(kw ? 'Tell me about the ' + kw + '!' : 'Tell me something!', kw ? 'Can you tell me something about the ' + kw + '?' : 'Can you tell me something new?', s, 'Yes! You are right! 👍');
+  });
+  return { name: t.name, en: t.en || 'My Lesson', emo: t.emo || '📖', npc: '🧑‍🏫', npcName: 'Teacher', bg: SCENE_BG[(S.customThemes || []).length % SCENE_BG.length], rounds: rounds.slice(0, 8), by: 'rule' };
+}
 function renderOcrRows() {
   $('ocrList').innerHTML = OCR.rows.map(function (r, i) {
     return '<div class="ocr-row"><input type="checkbox" data-ocr-check="' + i + '"' + (r.del ? ' checked' : '') + '><span style="width:28px;text-align:center">' + (r.emo || '🔤') + '</span>' +
       '<input type="text" data-ocr-en="' + i + '" value="' + esc(r.en) + '"><input type="text" data-ocr-zh="' + i + '" value="' + esc(r.zh) + '" placeholder="中文"></div>';
   }).join('');
-  $('ocrActions').classList.toggle('hidden', !OCR.rows.length);
+  var se = $('ocrSents');
+  if (se) se.innerHTML = (OCR.sents || []).map(function (t, i) {
+    return '<div class="ocr-row"><span style="width:28px;text-align:center">💬</span><input type="text" data-ocr-sent="' + i + '" value="' + esc(t) + '" placeholder="例如：How many languages can you speak?"><button class="del" data-action="ocr-sent-del" data-i="' + i + '">🗑️</button></div>';
+  }).join('') || '<div class="tiny">（還沒有句型。可以按下面「加一個句型」自己打）</div>';
+  $('ocrActions').classList.toggle('hidden', !(OCR.rows.length || (OCR.sents || []).length || OCR.ran));
 }
 document.addEventListener('input', function (e) {
   var t = e.target, i;
   if ((i = t.getAttribute('data-ocr-en')) != null) { var v = t.value.trim().toLowerCase(); OCR.rows[i].en = v; if (DICT[v]) { OCR.rows[i].emo = DICT[v].emo; if (!OCR.rows[i].zh) { OCR.rows[i].zh = DICT[v].zh; var z = document.querySelector('[data-ocr-zh="' + i + '"]'); if (z) z.value = DICT[v].zh; } } }
   if ((i = t.getAttribute('data-ocr-zh')) != null) OCR.rows[i].zh = t.value.trim();
+  if ((i = t.getAttribute('data-ocr-sent')) != null) OCR.sents[i] = t.value;
   if (t.id === 'cardEn') { var d = DICT[t.value.trim().toLowerCase()]; if (d && !OCR.cardImg) $('cardPrev').innerHTML = '<span>' + d.emo + '</span><small>' + d.zh + '</small>'; }
 });
 document.addEventListener('change', function (e) {
@@ -3366,15 +3591,26 @@ var ACTIONS = {
     try { restoreCode($('bkCode').value); closeModal(); cheer(); toast('♻️ 已還原！自訂主題 ' + (S.customThemes || []).length + ' 個', 3000); }
     catch (e) { $('bkOut').textContent = '❌ 備份碼不正確，請確認有完整貼上'; }
   },
-  'ocr-import': function () {
+  'ocr-import': function (el) {
     var ws = OCR.rows.filter(function (r) { return r.en; }).map(function (r) { return { en: r.en, zh: r.zh, emo: r.emo || '' }; });
-    if (ws.length < 2) return toast('至少要 2 個單字');
-    var name = ($('ocrName').value || '').trim() || ('我的繪本 ' + ((S.customThemes || []).length + 1));
-    var id = 'c' + Date.now(); S.customThemes.push({ id: id, name: name, en: 'My Book', emo: '📚', custom: true, words: ws }); S.themeId = id; var okSave = saveNow(); renderThemes();
-    closeModal(); cheer(); toast('📚 已匯入「' + esc(name) + '」' + ws.length + ' 個單字' + (okSave ? '，已存檔' : '（這個環境不能存檔，請用「備份碼」保存）'), 3500); $('themes').scrollIntoView({ behavior: 'smooth' });
-    askPersist(); if (Cloud.ready) Cloud.notify = true;
-    // 沒有雲端存檔的開啟方式（GitHub 網址、主畫面 App）：提醒存一份備份檔，免得 Safari 清掉資料
-    if (!Cloud.ready) setTimeout(function () { openModal('💾 要順便存一份備份嗎？', '<p class="sub">這個開啟方式（' + esc(ENV.where) + '）的資料只存在這支手機的瀏覽器裡，Safari 有時會自動清掉。存一份備份檔到「檔案」App，主題不見時就能還原。</p><div class="row"><button class="big-btn gold" data-action="backup-file">💾 存成備份檔</button><button class="big-btn" data-action="backup-file-later">先不用</button></div><p class="tiny" id="bkOut"></p>'); }, 1200);
+    var sents = (OCR.sents || []).map(function (t) { return String(t || '').replace(/\s+/g, ' ').trim(); }).filter(function (t) { return /[a-z]/i.test(t); });
+    if (ws.length < 2 && !sents.length) return toast('至少要 2 個單字或 1 個句型');
+    var name = ($('ocrName').value || '').trim() || ((sents.length ? '我的課本 ' : '我的繪本 ') + ((S.customThemes || []).length + 1)), meta = OCR.meta || {};
+    var th = { id: 'c' + Date.now(), name: name, en: meta.en || (sents.length ? 'My Lesson' : 'My Book'), emo: meta.emo || (sents.length ? '📖' : '📚'), custom: true, words: ws };
+    if (!sents.length) return finishImport(th);
+    th.sentences = sents;
+    if (el) { el.disabled = true; el.textContent = '🎭 正在用句型產生對話…'; }
+    $('ocrStat').textContent = '🎭 正在用句型產生角色扮演對話…（用 Claude 約 10～30 秒）';
+    makeScene(th).then(function (sc) { th.scene = sc; finishImport(th); });
+  },
+  'ocr-ai': runAi,
+  'ocr-sent-add': function () { OCR.sents = OCR.sents || []; OCR.sents.push(''); OCR.ran = true; renderOcrRows(); var ins = document.querySelectorAll('[data-ocr-sent]'); if (ins.length) ins[ins.length - 1].focus(); },
+  'ocr-sent-del': function (el) { OCR.sents.splice(+el.getAttribute('data-i'), 1); renderOcrRows(); },
+  'scene-play': function (el) { var id = el.getAttribute('data-id'); Games.rpg(); Games.rpgScene('cs_' + id); },
+  'scene-regen': function (el) {
+    var id = el.getAttribute('data-id'), t = (S.customThemes || []).filter(function (x) { return x.id === id; })[0]; if (!t) return;
+    el.disabled = true; el.textContent = '⏳ 重新產生中…';
+    makeScene(t).then(function (sc) { t.scene = sc; saveNow(); if (Cloud.ready) Cloud.notify = true; showScenePreview(t); });
   },
   'reset-ask': function (el) {
     if (el.getAttribute('data-confirm') !== '1') { el.setAttribute('data-confirm', '1'); el.textContent = '⚠️ 再按一次確認重設（星星、車庫、自訂主題全部清空）'; return; }
@@ -3823,7 +4059,9 @@ H4sICCvOEmsCA29jci13b3Jkcy50eHQAXZ0JeurKkoS3wtYkJEAHTU8lgfHqO/+ILOHbX/czHF8bg1SV
     try { ({ Reflector } = await import('three/addons/objects/Reflector.js')); } catch (e) { Reflector = null; }
 
     const L = 4.2, W = 1.9;
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    let renderer;
+    try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); }
+    catch (e) { renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true }); }
     if (!renderer.getContext()) throw new Error('no WebGL context');
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -4160,7 +4398,7 @@ H4sICCvOEmsCA29jci13b3Jkcy50eHQAXZ0JeurKkoS3wtYkJEAHTU8lgfHqO/+ILOHbX/czHF8bg1SV
         _mainModule() {
           if (this._mod) return this._mod;
           // 先用載入 Three.js 的同一個 CDN（App 預覽允許），再退回 Google
-          const bases = ['https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/', 'https://unpkg.com/three@0.170.0/examples/jsm/libs/draco/gltf/', 'https://www.gstatic.com/draco/versioned/decoders/1.5.7/'];
+          const bases = [...new Set([(window.THREE_BASE || 'https://cdn.jsdelivr.net/npm/three@0.170.0/') + 'examples/jsm/libs/draco/gltf/', 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/'])], bases2 = ['https://unpkg.com/three@0.170.0/examples/jsm/libs/draco/gltf/', 'https://www.gstatic.com/draco/versioned/decoders/1.5.7/']; bases.push(...bases2);
           const addScript = (src) => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.async = true; sc.onload = () => (window.DracoDecoderModule ? ok() : no(new Error('no module'))); sc.onerror = () => { sc.remove(); no(new Error('load ' + src)); }; document.head.appendChild(sc); });
           const boot = (cfg) => new Promise((ok, no) => { const t = setTimeout(() => no(new Error('timeout')), 20000); cfg.onModuleLoaded = (d) => { clearTimeout(t); ok({ d }); }; try { window.DracoDecoderModule(cfg); } catch (e) { clearTimeout(t); no(e); } });
           const viaWasm = async (base) => { window.DracoDecoderModule = undefined; const [, bin] = await Promise.all([addScript(base + 'draco_wasm_wrapper.js'), fetch(base + 'draco_decoder.wasm').then((r) => { if (!r.ok) throw new Error('wasm ' + r.status); return r.arrayBuffer(); })]); return boot({ wasmBinary: bin }); };
