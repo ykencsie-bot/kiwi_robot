@@ -954,6 +954,65 @@ function cloudSave() {
     })
     .then(function () { Cloud.writing = false; if (Cloud.pending) cloudSave(); });
 }
+// ---- 傳主題：Claude 版（能用 Claude 辨識）→ Safari 網址版（能用麥克風）。只帶自訂主題（含句型和對話），不帶星星和照片 ----
+var XFER_URL = 'https://ykencsie-bot.github.io/kiwi_robot/';
+function b64u(u8) { var s = '', i; for (i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function unb64u(t) { t = t.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; var b = atob(t), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+function xferThemes() {
+  return (S.customThemes || []).filter(function (t) { return t && t.id && t.words; }).map(function (t) {
+    var c = JSON.parse(JSON.stringify(t)); c.words = (c.words || []).map(function (w) { var o = { en: w.en, zh: w.zh || '', emo: w.emo || '' }; return o; }); return c;
+  });
+}
+function xferCode(themes) {
+  var u8 = new TextEncoder().encode(JSON.stringify({ v: 1, themes: themes }));
+  if (typeof CompressionStream !== 'function') return Promise.resolve('T0' + b64u(u8));
+  return new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function (b) { return 'T1' + b64u(new Uint8Array(b)); });
+}
+function xferRead(code) {
+  code = String(code || '').trim(); var m = code.match(/T[01][A-Za-z0-9_-]{8,}/); if (!m) return Promise.reject(new Error('bad'));
+  code = m[0]; var u8 = unb64u(code.slice(2));
+  var p = code[1] === '1' ? (typeof DecompressionStream === 'function' ? new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer().then(function (b) { return new Uint8Array(b); }) : Promise.reject(new Error('old'))) : Promise.resolve(u8);
+  return p.then(function (b) { var d = JSON.parse(new TextDecoder().decode(b)); if (!d || !Array.isArray(d.themes)) throw new Error('bad'); return d.themes; });
+}
+// 收進來：同一個主題（同 id）就更新，新的就加上；不動星星和其他進度
+function xferApply(themes) {
+  var n = 0, del = S.deletedThemes || [];
+  themes.forEach(function (t) {
+    if (!t || typeof t !== 'object' || !t.id || !Array.isArray(t.words) || t.id === 'mycards') return;
+    var th = { id: String(t.id).slice(0, 40), name: cleanStr(t.name, 30) || '匯入的主題', en: cleanStr(t.en, 40), emo: cleanStr(t.emo, 8) || '📖', custom: true,
+      words: t.words.map(function (w) { return { en: cleanStr(w && w.en, 40).toLowerCase(), zh: cleanStr(w && w.zh, 20), emo: cleanStr(w && w.emo, 8) }; }).filter(function (w) { return w.en; }).slice(0, 80) };
+    if (Array.isArray(t.sentences)) th.sentences = t.sentences.map(function (x) { return cleanStr(x); }).filter(Boolean).slice(0, 12);
+    if (t.scene && Array.isArray(t.scene.rounds)) { try { th.scene = cleanScene(t.scene, th); th.scene.by = t.scene.by === 'claude' ? 'claude' : 'rule'; if (t.scene.name) th.scene.name = cleanStr(t.scene.name, 30); } catch (e) {} }
+    S.customThemes = (S.customThemes || []).filter(function (x) { return x.id !== th.id; }); S.customThemes.push(th);
+    S.deletedThemes = del = del.filter(function (id) { return id !== th.id; }); n++;
+  });
+  if (n) { saveNow(); renderThemes(); if (Cloud.ready) Cloud.notify = true; }
+  return n;
+}
+function openXfer() {
+  var list = xferThemes(), inGh = /github\.io$/.test(location.hostname);
+  openModal('🔄 把主題傳到另一個版本', '<p class="sub">Claude 版能用 Claude 辨識課本，Safari 網址版能用麥克風。兩邊的存檔是分開的，用這裡把<b>自訂主題（單字、句型、角色扮演對話）</b>帶過去，星星和進度不會被改到。</p>' +
+    '<div class="ocr-sec">📤 送出（這裡有 ' + list.length + ' 個自訂主題）</div>' +
+    (list.length ? (inGh ? '' : '<a class="big-btn gold" id="xfLink" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;width:100%">🧭 產生中…</a>') +
+      '<button class="big-btn" data-action="xfer-copy" style="width:100%">📋 複製' + (inGh ? '分享碼' : '連結') + '</button><textarea class="field" id="xfOut" rows="3" readonly style="width:100%;font-size:12px"></textarea>' +
+      '<p class="tiny">' + (inGh ? '把分享碼貼到另一個版本的「📥 收進來」。' : '按上面的按鈕會用瀏覽器打開網址版並自動匯入。打不開的話：按「複製連結」→ 打開 Safari → 貼到網址列。') + '</p>'
+      : '<p class="tiny">還沒有自訂主題。</p>') +
+    '<div class="ocr-sec" style="margin-top:12px">📥 收進來</div><textarea class="field" id="xfIn" rows="3" style="width:100%;font-size:12px" placeholder="貼上分享碼或連結"></textarea>' +
+    '<button class="big-btn green" data-action="xfer-in" style="width:100%">📥 匯入主題</button><p class="tiny" id="xfMsg"></p>');
+  if (!list.length) return;
+  xferCode(list).then(function (code) {
+    var url = XFER_URL + '#import=' + code, out = $('xfOut'); if (!out) return;
+    out.value = inGh ? code : url;
+    var a = $('xfLink'); if (a) { a.href = url; a.textContent = '🧭 用 Safari 打開網址版並匯入'; }
+  });
+}
+// 打開網址時帶著 #import=… 就自動收進來
+function xferFromHash() {
+  var h = location.hash || '', m = h.match(/import=(T[01][A-Za-z0-9_-]+)/); if (!m) return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  xferRead(m[1]).then(function (ts) { var n = xferApply(ts); cheer(); toast(n ? '📥 已匯入 ' + n + ' 個主題（含句型對話），到 RPG 角色扮演就能玩' : '沒有可以匯入的主題', 4000); },
+    function () { toast('⚠️ 這個連結的資料讀不出來（iOS 16.4 以上才支援），可以改用「複製分享碼」', 4000); });
+}
 // 備份碼：複製到備忘錄，換環境或資料被清掉時貼回來
 function backupCode() { var c = JSON.parse(JSON.stringify(S)); delete c.avatarDataUrl; return 'SEE1:' + btoa(unescape(encodeURIComponent(JSON.stringify(c)))); }
 function restoreCode(code) {
@@ -2084,7 +2143,7 @@ function renderThemes() {
   $('themeGrid').innerHTML = all.map(function (t) {
     return '<button class="tile' + (t.id === S.themeId ? ' on' : '') + '" data-action="pick-theme" data-id="' + esc(t.id) + '"><span class="emo">' + esc(t.emo || '📘') + '</span><div><b>' + esc(t.name) + '</b><small>' + esc(t.en || 'My Words') + ' · ' + (t.words || []).length + ' 字</small>' +
       (t.custom ? '<br><span class="tag cyan">自訂</span> <span class="tag" style="background:#5a1a22;color:#ffb3b3;cursor:pointer" role="button" data-action="del-theme" data-id="' + esc(t.id) + '">🗑️ 刪除</span>' : '') + '</div></button>';
-  }).join('') + '<button class="tile" data-action="open-ocr"><span class="emo">➕</span><div><b>新增自訂主題</b><small>拍課本 / 繪本自動辨識</small></div></button>' + '<button class="tile" data-action="open-backup"><span class="emo">💾</span><div><b>備份 / 還原</b><small>自訂主題不見時用</small></div></button>';
+  }).join('') + '<button class="tile" data-action="open-ocr"><span class="emo">➕</span><div><b>新增自訂主題</b><small>拍課本 / 繪本自動辨識</small></div></button>' + '<button class="tile" data-action="open-xfer"><span class="emo">🔄</span><div><b>傳到 Safari 版</b><small>課本主題＋對話帶過去</small></div></button>' + '<button class="tile" data-action="open-backup"><span class="emo">💾</span><div><b>備份 / 還原</b><small>自訂主題不見時用</small></div></button>';
   $('curThemeName').textContent = curTheme().name;
 }
 
@@ -3001,6 +3060,7 @@ function openOcr(el) {
     '<div id="ocrP2" class="flex-col hidden" style="gap:10px"><p class="sub">拍課本（Vocabulary / Sentence Patterns）或繪本內頁，找出單字和句型。句型會自動變成「RPG 角色扮演」的對話。</p>' +
     '<button class="big-btn gold" data-action="ocr-pick">🖼️ 選擇課本 / 繪本照片（可多張）</button><div class="tiny" id="ocrFiles">尚未選擇照片</div>' +
     '<button class="big-btn green hidden" id="ocrAiBtn" data-action="ocr-ai">🤖 Claude 辨識（單字＋句型，最準）</button>' +
+    '<div class="tiny hidden" id="ocrAiNo" style="color:#ffd56b">ℹ️ 這個開啟方式（' + esc(ENV.where) + '）沒有 Claude，只能離線辨識。要用 Claude 辨識句型，請在 Claude App 或 claude.ai 打開。</div>' +
     '<label class="tiny" style="justify-content:flex-start;gap:8px;font-size:14px;color:#fff"><input type="checkbox" id="ocrSplit" style="width:22px;height:22px"> 雙頁切割（一張照片含左右兩頁，離線辨識用）</label>' +
     '<button class="big-btn" id="ocrRunBtn" data-action="ocr-run">🔍 離線辨識（只找單字，句型請自己打）</button><div class="bar cyan"><i id="ocrBar"></i></div><div class="tiny" id="ocrStat"></div>' +
     '<div class="ocr-list" id="ocrList"></div><div id="ocrActions" class="hidden flex-col" style="gap:8px">' +
@@ -3010,7 +3070,11 @@ function openOcr(el) {
     '<input class="field" id="ocrName" placeholder="主題名稱，例如：環遊世界"><button class="big-btn gold" id="ocrImportBtn" data-action="ocr-import">✅ 匯入成自訂主題＋角色扮演</button></div></div>');
   OCR.files = []; OCR.rows = []; OCR.sents = []; OCR.meta = null; OCR.ran = false; OCR.cardImg = null;
   if (el && el.getAttribute && el.getAttribute('data-t') === '2') ACTIONS['ocr-tab'](el);
-  aiInit().then(function (s) { var b = $('ocrAiBtn'); if (s && AI.img && b) { b.classList.remove('hidden'); var r = $('ocrRunBtn'); if (r) r.classList.remove('green'); } });
+  aiInit().then(function (s) {
+    var b = $('ocrAiBtn'); if (!b) return;
+    if (s) { b.classList.remove('hidden'); var r = $('ocrRunBtn'); if (r) r.classList.remove('green'); if (!AI.img) b.textContent = '🤖 Claude 整理（先離線辨識，再請 Claude 校正單字＋句型）'; }
+    else { var h = $('ocrAiNo'); if (h) h.classList.remove('hidden'); }
+  });
 }
 // OCR 引擎：直接在網頁主執行緒跑 Tesseract 核心（不用 Worker），App 內預覽也能用
 var OcrEng = { mod: null, api: null, loading: null, onPct: null };
@@ -3192,14 +3256,15 @@ function imgToCanvases(img, split) {
   return split ? [part(0, img.width / 2), part(img.width / 2, img.width / 2)] : [part(0, img.width)];
 }
 function runOcr() {
-  if (!OCR.files.length) { toast('請先選擇繪本照片'); return; }
+  if (!OCR.files.length) { toast('請先選擇繪本照片'); return Promise.resolve(false); }
+  OCR.raw = [];
   var split = $('ocrSplit').checked, stat = $('ocrStat'), bar = $('ocrBar');
   stat.textContent = '⏳ 載入辨識引擎…';
   var found = {};
   function step(t) { stat.textContent = t; }
   OcrEng.onPct = function (p) { bar.style.width = Math.round(p * 100) + '%'; };
   var wset = null;
-  Promise.all([loadOcrEngine(step), ocrWordList()]).then(function (r) {
+  return Promise.all([loadOcrEngine(step), ocrWordList()]).then(function (r) {
     wset = r[1];
     return OCR.files.reduce(function (p, file, fi) {
       return p.then(function () {
@@ -3215,6 +3280,7 @@ function runOcr() {
                   return ocrRecognize(v).then(function (words) {
                     var lines = {}, order = [];
                     words.forEach(function (wd) { if (!lines[wd.line]) { lines[wd.line] = []; order.push(wd.line); } lines[wd.line].push(wd); });
+                    order.forEach(function (ln) { var tx = lines[ln].filter(function (w) { return w.c >= 30; }).map(function (w) { return w.t; }).join(' ').trim(); if (/[A-Za-z]{2}/.test(tx) && OCR.raw.indexOf(tx) < 0 && OCR.raw.length < 400) OCR.raw.push(tx); });
                     words = [];
                     order.forEach(function (ln) { words = words.concat(ocrJoinLine(lines[ln].sort(function (p1, p2) { return p1.x - p2.x; }), wset)); });
                     words.forEach(function (wd) {
@@ -3246,7 +3312,7 @@ function runOcr() {
     });
   }).catch(function (e) {
     var msg = (e && e.message) || (typeof e === 'string' ? e : '') || '未知錯誤';
-    step('❌ 辨識失敗：' + msg);
+    step('❌ 辨識失敗：' + msg); return false;
   });
 }
 // 匯入完成：存檔（本機＋雲端），有對話就打開預覽
@@ -3285,7 +3351,7 @@ function aiJson(t) { t = String(t || ''); var a = t.indexOf('{'), b = t.lastInde
 function aiAsk(prompt, opts) {
   return aiInit().then(function (s) { if (!s) throw new Error('這個開啟方式沒有 Claude'); return s(prompt, Object.assign({ modelTier: 'default' }, opts || {})); }).then(function (r) { return aiJson(r && r.text); });
 }
-function aiErr(e) { var c = e && e.code; return c === 'not_granted' ? '沒有允許使用 Claude' : c === 'rate_limited' ? 'Claude 現在太忙，請過一分鐘再試' : ((e && e.message) || '連線失敗'); }
+function aiErr(e) { var c = e && e.code; return c === 'not_granted' ? '沒有允許這個 App 使用 Claude，請重新打開 App，跳出詢問時選允許' : c === 'rate_limited' ? 'Claude 現在太忙或用量到上限，請過一下再試' : c === 'sampling_disabled' ? '這個帳號不能在 App 裡使用 Claude' : c === 'session_expired' ? '請重新登入 Claude' : c === 'invalid_json' ? 'Claude 的回覆格式不對，請再按一次' : ((e && e.message) || '連線失敗'); }
 function cleanStr(v, n) { return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n || 160) : ''; }
 function imgBlob(file) {
   return new Promise(function (res, rej) {
@@ -3300,27 +3366,51 @@ var AI_READ = 'These photos show a page of an English textbook (or picture book)
   'Find (1) the vocabulary taught on the page: usually the labels under the pictures, e.g. in a "Vocabulary" box; and (2) the sentence patterns: whole example sentences, e.g. in a "Sentence Patterns" box or speech bubbles.\n' +
   'Ignore page numbers, section titles such as "Vocabulary", and words printed inside the pictures. Join sentences that wrap onto two lines. Keep the spelling and punctuation exactly as printed. If you see no sentences, return an empty list.\n' +
   'Reply with JSON only, nothing else:\n{"title_zh":"short topic name in Traditional Chinese (Taiwan), at most 6 characters","title_en":"short English topic name","emo":"one emoji for the topic","words":[{"en":"word as printed, lowercase","zh":"Traditional Chinese meaning (Taiwan)","emo":"one emoji"}],"sentences":["..."]}';
+var AI_TEXT = 'Below is noisy OCR text from photos of a page of an English textbook (or picture book) for young children in Taiwan. OCR breaks words (e.g. "languag", "jan uaye") and splits sentences across lines, and adds junk from pictures.\n' +
+  'Rebuild (1) the vocabulary taught on the page (single words or short phrases, usually picture labels) and (2) the sentence patterns (whole example sentences). Only include items you are confident are really printed on the page; fix OCR spelling; join split sentences; drop junk, page numbers and section titles such as "Vocabulary" or "Sentence Patterns".\n' +
+  'Reply with JSON only, nothing else:\n{"title_zh":"short topic name in Traditional Chinese (Taiwan), at most 6 characters","title_en":"short English topic name","emo":"one emoji for the topic","words":[{"en":"word, lowercase","zh":"Traditional Chinese meaning (Taiwan)","emo":"one emoji"}],"sentences":["..."]}\n\nOCR lines:\n';
+function aiApply(j, stat) {
+  var seen = {};
+  OCR.rows = (Array.isArray(j.words) ? j.words : []).map(function (w) {
+    var en = cleanStr(w && w.en, 40).toLowerCase().replace(/[^a-z' -]/g, '').trim(), d = DICT[en];
+    if (!en || seen[en]) return null; seen[en] = 1;
+    return { en: en, zh: cleanStr(w.zh, 20) || (d ? d.zh : ''), emo: cleanStr(w.emo, 8) || (d ? d.emo : ''), on: true };
+  }).filter(Boolean).slice(0, 60);
+  OCR.sents = (Array.isArray(j.sentences) ? j.sentences : []).map(function (t) { return cleanStr(t, 160); }).filter(function (t) { return /[a-z]/i.test(t); }).slice(0, 12);
+  OCR.meta = { en: cleanStr(j.title_en, 40), emo: cleanStr(j.emo, 8) };
+  var nm = $('ocrName'); if (nm && !nm.value && j.title_zh) nm.value = cleanStr(j.title_zh, 20);
+  OCR.ran = true; renderOcrRows(); $('ocrBar').style.width = '100%';
+  stat.textContent = '✅ 找到 ' + OCR.rows.length + ' 個單字、' + OCR.sents.length + ' 個句型。可以直接修改，再按最下面的「匯入」。';
+}
 function runAi() {
   if (!OCR.files.length) { toast('請先選擇照片'); return; }
   var stat = $('ocrStat'), bar = $('ocrBar'), btn = $('ocrAiBtn');
-  stat.textContent = '⏳ 準備照片…'; bar.style.width = '10%'; if (btn) btn.disabled = true;
-  Promise.all(OCR.files.slice(0, 4).map(imgBlob)).then(function (blobs) {
-    stat.textContent = '🤖 Claude 正在看課本…（約 10～30 秒）'; bar.style.width = '45%';
-    return aiAsk(AI_READ, { images: blobs });
-  }).then(function (j) {
-    var seen = {};
-    OCR.rows = (Array.isArray(j.words) ? j.words : []).map(function (w) {
-      var en = cleanStr(w && w.en, 40).toLowerCase().replace(/[^a-z' -]/g, '').trim(), d = DICT[en];
-      if (!en || seen[en]) return null; seen[en] = 1;
-      return { en: en, zh: cleanStr(w.zh, 20) || (d ? d.zh : ''), emo: cleanStr(w.emo, 8) || (d ? d.emo : ''), on: true };
-    }).filter(Boolean).slice(0, 60);
-    OCR.sents = (Array.isArray(j.sentences) ? j.sentences : []).map(function (t) { return cleanStr(t, 160); }).filter(function (t) { return /[a-z]/i.test(t); }).slice(0, 12);
-    OCR.meta = { en: cleanStr(j.title_en, 40), emo: cleanStr(j.emo, 8) };
-    var nm = $('ocrName'); if (nm && !nm.value && j.title_zh) nm.value = cleanStr(j.title_zh, 20);
-    OCR.ran = true; renderOcrRows(); bar.style.width = '100%';
-    stat.textContent = '✅ 找到 ' + OCR.rows.length + ' 個單字、' + OCR.sents.length + ' 個句型。可以直接修改，再按最下面的「匯入」。';
-  }).catch(function (e) { bar.style.width = '0%'; stat.textContent = '❌ Claude 辨識失敗：' + aiErr(e) + '。可以改用「離線辨識」。'; })
-    .then(function () { if (btn) btn.disabled = false; });
+  if (btn) btn.disabled = true;
+  // 沒辦法傳照片給 Claude 時：先離線 OCR，再把辨識到的文字交給 Claude 校正
+  function viaText() {
+    return runOcr().then(function (ok) {
+      if (ok === false) return;
+      var found = OCR.rows.map(function (r) { return r.en; });
+      if (!OCR.raw.length && !found.length) { stat.textContent = '⚠️ 照片裡找不到英文字。請正面拍、靠近一點再試。'; return; }
+      stat.textContent = '🤖 請 Claude 校正單字和句型…（約 10～30 秒）'; bar.style.width = '70%';
+      return aiAsk(AI_TEXT + OCR.raw.join('\n').slice(0, 12000) + '\n\nWords the OCR is fairly sure about: ' + found.join(', ')).then(function (j) { aiApply(j, stat); });
+    });
+  }
+  var p;
+  if (AI.img) {
+    stat.textContent = '⏳ 準備照片…'; bar.style.width = '10%';
+    p = Promise.all(OCR.files.slice(0, 4).map(imgBlob)).then(function (blobs) {
+      stat.textContent = '🤖 Claude 正在看課本…（約 10～30 秒）'; bar.style.width = '45%';
+      return aiAsk(AI_READ, { images: blobs });
+    }).then(function (j) { aiApply(j, stat); }, function (e) {
+      if (e && /images_unavailable|image_rejected|capability_removed|invalid_request/.test(e.code || '')) { AI.img = false; diag('🤖 不能傳照片（' + e.code + '），改用文字'); return viaText(); }
+      throw e;
+    });
+  } else p = viaText();
+  p.catch(function (e) {
+    bar.style.width = '0%'; diag('🤖 Claude 辨識失敗：' + ((e && (e.code || e.message)) || e));
+    stat.textContent = '❌ Claude 辨識失敗：' + aiErr(e) + (e && e.code ? '（' + e.code + '）' : '') + '。可以改用「離線辨識」，句型自己打。';
+  }).then(function () { if (btn) btn.disabled = false; });
 }
 // 產生角色扮演對話：有 Claude 就請 Claude 寫，失敗或沒有就用句型規則組
 function makeScene(t) {
@@ -3570,6 +3660,17 @@ var ACTIONS = {
     if (S.themeId === id) S.themeId = 'vehicles';
     saveNow(); closeModal(); renderThemes(); toast('🗑️ 已刪除主題「' + esc(t ? t.name : '') + '」');
   },
+  'open-xfer': openXfer,
+  'xfer-copy': function () {
+    var o = $('xfOut'); if (!o || !o.value) return;
+    var ok = function () { toast('📋 已複製，打開 Safari 貼到網址列'); }, manual = function () { o.focus(); o.select(); toast('請長按上面的文字 → 全選 → 拷貝'); };
+    try { navigator.clipboard.writeText(o.value).then(ok, manual); } catch (e) { manual(); }
+  },
+  'xfer-in': function () {
+    var msg = $('xfMsg');
+    xferRead($('xfIn').value).then(function (ts) { var n = xferApply(ts); msg.textContent = n ? '✅ 已匯入 ' + n + ' 個主題' : '沒有可以匯入的主題'; if (n) cheer(); },
+      function () { msg.textContent = '❌ 分享碼不正確，請確認有完整貼上'; });
+  },
   'open-backup': function () {
     openModal('💾 備份 / 還原進度', '<p class="sub">自訂主題、星星和車庫都存在這支手機裡。' + (ENV.ls ? '' : '<b style="color:#ffd56b">目前這個開啟方式不能存檔，關掉就會不見。</b>') + '為了保險，可以把「備份碼」複製到備忘錄；之後資料不見時，貼回來就能還原。</p>' +
       '<p class="sub" style="color:#ffd56b">⚠️ 每種開啟方式（Safari 網頁、主畫面 App、Claude 網址）的存檔是<b>分開的</b>，在一個地方匯入的主題，另一個地方看不到。目前是：<b>' + esc(ENV.where) + '</b>，自訂主題 ' + (S.customThemes || []).length + ' 個' + (S.lastBackupAt ? '，上次備份 ' + new Date(S.lastBackupAt).toLocaleDateString() : '，還沒備份過') + '。</p>' +
@@ -3711,7 +3812,7 @@ if (!carUnlocked(carById(S.carId))) S.carId = 'roma';
 renderHUD(); renderCarGrid(); updateShowLabel(); renderWashTools(); renderThemes();
 restoreFromIdb();
 askPersist().then(function (ok) { diag('💾 開啟方式：' + ENV.where + ' · 永久儲存' + (ok ? '已開啟' : ok === false ? '未開啟（瀏覽器可能會清掉）' : '不支援')); });
-cloudInit(); claudeTtsInit();
+cloudInit(); claudeTtsInit(); xferFromHash();
 $('washCount').textContent = '已洗 ' + (S.washCount || 0) + ' 台';
 Wash.loadCar(carById(S.carId));
 App.state = S; App.levelOf = levelOf; App.speak = speak; App.Wash = Wash;
