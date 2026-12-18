@@ -3076,6 +3076,9 @@ function openOcr(el) {
     '<button class="big-btn gold" data-action="ocr-pick">🖼️ 選擇課本 / 繪本照片（可多張）</button><div class="tiny" id="ocrFiles">尚未選擇照片</div>' +
     '<button class="big-btn green hidden" id="ocrAiBtn" data-action="ocr-ai">🤖 Claude 辨識（單字＋句型，最準）</button>' +
     '<div class="tiny hidden" id="ocrAiNo" style="color:#ffd56b">ℹ️ 這個開啟方式（' + esc(ENV.where) + '）沒有 Claude，只能離線辨識。要用 Claude 辨識句型，請在 Claude App 或 claude.ai 打開。</div>' +
+    '<details class="tiny" style="display:block"><summary style="font-size:14px;color:#ffd56b">📸 怎麼拍才準？</summary>一次拍一頁、手機和課本平行、字佔滿畫面、不要有陰影或反光；兩頁攤開的話分兩張拍。</details>' +
+    '<details style="display:block;margin:2px 0"><summary style="font-size:15px;font-weight:900;color:#7dffc4">📋 最準的方法：貼上課本文字</summary><p class="tiny" style="display:block;line-height:1.6">用 iPhone「照片」打開課本照片 → 長按一個英文字 → 拖藍色把手選到整頁（或點「全選」）→ 拷貝，再貼到下面。iPhone 內建的文字辨識很準，Claude 再幫你分好單字和句型。</p>' +
+    '<textarea class="field" id="ocrPaste" rows="5" style="width:100%;height:auto;font-size:14px" placeholder="貼上從照片拷貝的英文字"></textarea><button class="big-btn green" style="width:100%" data-action="ocr-paste">📋 整理貼上的文字</button></details>' +
     '<label class="tiny" style="justify-content:flex-start;gap:8px;font-size:14px;color:#fff"><input type="checkbox" id="ocrSplit" style="width:22px;height:22px"> 雙頁切割（一張照片含左右兩頁，離線辨識用）</label>' +
     '<button class="big-btn" id="ocrRunBtn" data-action="ocr-run">🔍 離線辨識（只找單字，句型請自己打）</button><div class="bar cyan"><i id="ocrBar"></i></div><div class="tiny" id="ocrStat"></div>' +
     '<div class="ocr-list" id="ocrList"></div><div id="ocrActions" class="hidden flex-col" style="gap:8px">' +
@@ -3353,12 +3356,12 @@ function showScenePreview(t, fresh) {
 }
 
 /* ---- 課本匯入：Claude 看照片（發布成 Claude 網址時才有），沒有就用離線 OCR + 句型規則 ---- */
-var AI = { p: null, s: null, img: false };
+var AI = { p: null, s: null, img: false, maxImg: 1 };
 function aiInit() {
   if (AI.p) return AI.p;
   AI.p = waitClaude().then(function (c) { return c ? c.use('sample') : null; }).then(function (s) {
     if (!s) return null; AI.s = s;
-    return Promise.resolve(typeof s.limits === 'function' ? s.limits() : null).then(function (l) { AI.img = !!(l && l.images); return s; }, function () { return s; });
+    return Promise.resolve(typeof s.limits === 'function' ? s.limits() : null).then(function (l) { AI.img = !!(l && l.images); AI.maxImg = (l && l.images && l.images.maxCount) || 1; return s; }, function () { return s; });
   }).catch(function () { return null; });
   return AI.p;
 }
@@ -3377,14 +3380,27 @@ function imgBlob(file) {
     }, 1800);
   });
 }
+function imgTiles(file, withCrops) {
+  return new Promise(function (res, rej) {
+    readImage(file, function (c) {
+      if (!c || !c.getContext) return rej(new Error('照片讀取失敗'));
+      var W = c.width, H = c.height, out = [];
+      function part(x, y, w, h) { var k = Math.min(1, 1500 / Math.max(w, h)), t = document.createElement('canvas'); t.width = Math.round(w * k); t.height = Math.round(h * k); var g = t.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, x, y, w, h, 0, 0, t.width, t.height); return t; }
+      out.push(part(0, 0, W, H));
+      if (withCrops) { if (H >= W) { out.push(part(0, 0, W, H * 0.56)); out.push(part(0, H * 0.44, W, H * 0.56)); } else { out.push(part(0, 0, W * 0.56, H)); out.push(part(W * 0.44, 0, W * 0.56, H)); } }
+      Promise.all(out.map(function (t) { return new Promise(function (r2) { t.toBlob(function (b) { r2(b); }, 'image/jpeg', 0.9); }); })).then(function (bs) { bs = bs.filter(Boolean); bs.length ? res(bs) : rej(new Error('照片轉檔失敗')); });
+    }, 3200);
+  });
+}
 var AI_READ = 'These photos show a page of an English textbook (or picture book) for young children in Taiwan.\n' +
   'Find (1) the vocabulary taught on the page: usually the labels under the pictures, e.g. in a "Vocabulary" box; and (2) the sentence patterns: whole example sentences, e.g. in a "Sentence Patterns" box or speech bubbles.\n' +
+  'For each page you may get the whole photo first, then zoomed crops of its top and bottom halves: they are the SAME page, so read small print from the crops and list each item only once. The photo may be tilted, curved or shadowed: read carefully, letter by letter, and do not guess words that are not printed.\n' +
   'Ignore page numbers, section titles such as "Vocabulary", and words printed inside the pictures. Join sentences that wrap onto two lines. Keep the spelling and punctuation exactly as printed. If you see no sentences, return an empty list.\n' +
   'Reply with JSON only, nothing else:\n{"title_zh":"short topic name in Traditional Chinese (Taiwan), at most 6 characters","title_en":"short English topic name","emo":"one emoji for the topic","words":[{"en":"word as printed, lowercase","zh":"Traditional Chinese meaning (Taiwan)","emo":"one emoji"}],"sentences":["..."]}';
 var AI_TEXT = 'Below is noisy OCR text from photos of a page of an English textbook (or picture book) for young children in Taiwan. OCR breaks words (e.g. "languag", "jan uaye") and splits sentences across lines, and adds junk from pictures.\n' +
   'Rebuild (1) the vocabulary taught on the page (single words or short phrases, usually picture labels) and (2) the sentence patterns (whole example sentences). Only include items you are confident are really printed on the page; fix OCR spelling; join split sentences; drop junk, page numbers and section titles such as "Vocabulary" or "Sentence Patterns".\n' +
   'Reply with JSON only, nothing else:\n{"title_zh":"short topic name in Traditional Chinese (Taiwan), at most 6 characters","title_en":"short English topic name","emo":"one emoji for the topic","words":[{"en":"word, lowercase","zh":"Traditional Chinese meaning (Taiwan)","emo":"one emoji"}],"sentences":["..."]}\n\nOCR lines:\n';
-function aiApply(j, stat) {
+function aiApply(j, stat, how) {
   var seen = {};
   OCR.rows = (Array.isArray(j.words) ? j.words : []).map(function (w) {
     var en = cleanStr(w && w.en, 40).toLowerCase().replace(/[^a-z' -]/g, '').trim(), d = DICT[en];
@@ -3395,7 +3411,48 @@ function aiApply(j, stat) {
   OCR.meta = { en: cleanStr(j.title_en, 40), emo: cleanStr(j.emo, 8) };
   var nm = $('ocrName'); if (nm && !nm.value && j.title_zh) nm.value = cleanStr(j.title_zh, 20);
   OCR.ran = true; renderOcrRows(); $('ocrBar').style.width = '100%';
-  stat.textContent = '✅ 找到 ' + OCR.rows.length + ' 個單字、' + OCR.sents.length + ' 個句型。可以直接修改，再按最下面的「匯入」。';
+  stat.textContent = '✅ 找到 ' + OCR.rows.length + ' 個單字、' + OCR.sents.length + ' 個句型' + (how ? '（Claude 看' + how + '）' : '') + '。可以直接修改，再按最下面的「匯入」。' +
+    (how === '離線文字' ? '準確度不夠的話，用下面「貼上課本文字」會準很多。' : '');
+}
+// ---- 貼上課本文字：iPhone「原況文字」（照片裡長按文字 → 全選 → 拷貝）辨識率很高 ----
+var AI_PASTE = 'Below is text copied from a photo of a page of an English textbook (or picture book) for young children in Taiwan, using the phone\'s text recognition. Picture labels may run together on one line and sentences may be split across lines.\n' +
+  'Find (1) the vocabulary taught on the page (single words or short phrases, usually picture labels) and (2) the sentence patterns (whole example sentences). Join split sentences; drop page numbers, section titles such as "Vocabulary" or "Sentence Patterns", and stray words from inside pictures (e.g. greetings in speech bubbles). Keep spelling as printed.\n' +
+  'Reply with JSON only, nothing else:\n{"title_zh":"short topic name in Traditional Chinese (Taiwan), at most 6 characters","title_en":"short English topic name","emo":"one emoji for the topic","words":[{"en":"word, lowercase","zh":"Traditional Chinese meaning (Taiwan)","emo":"one emoji"}],"sentences":["..."]}\n\nText:\n';
+// 沒有 Claude 時的規則：有句號問號的是句型，短的是單字
+function parsePasted(t) {
+  var lines = String(t || '').split(/\n+/).map(function (l) { return l.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim(); }).filter(Boolean), sents = [], words = [], buf = '';
+  var SKIP = /^(vocabulary|sentence patterns?|words?|let'?s (learn|talk|read)|unit \d+|lesson \d+|\d+)$/i;
+  lines.forEach(function (l) {
+    l = l.replace(/[^\x20-\x7e]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!l || SKIP.test(l)) return;
+    var ws = l.split(' '), n = ws.length, fn = ws.some(function (w) { return STOP.indexOf(w.toLowerCase().replace(/[^a-z]/g, '')) >= 0; });
+    if (buf || (n >= 3 && /^[A-Z]/.test(l) && fn)) { buf = (buf ? buf + ' ' : '') + l; if (/[.?!]["']?$/.test(buf)) { sents.push(buf); buf = ''; } return; }
+    if (DICT[l.toLowerCase()]) { words.push(l.toLowerCase()); return; }
+    l.split(/[ ,\/]+/).forEach(function (w) { w = w.toLowerCase().replace(/[^a-z'-]/g, ''); if (w.length >= 2 && STOP.indexOf(w) < 0 && !SKIP.test(w)) words.push(w); });
+  });
+  if (buf && buf.split(' ').length >= 3) sents.push(buf);
+  return { words: words.filter(function (w, i) { return words.indexOf(w) === i; }).slice(0, 60), sents: sents.slice(0, 12) };
+}
+function runPaste() {
+  var t = ($('ocrPaste').value || '').trim(), stat = $('ocrStat'), bar = $('ocrBar');
+  if (!/[a-z]{2}/i.test(t)) { toast('請先貼上課本上的英文字'); return; }
+  aiInit().then(function (s) {
+    if (s) {
+      stat.textContent = '🤖 請 Claude 整理單字和句型…（約 10～30 秒）'; bar.style.width = '50%';
+      return aiAsk(AI_PASTE + t.slice(0, 20000)).then(function (j) { aiApply(j, stat, '貼上的文字'); }, function (e) { stat.textContent = '⚠️ Claude 整理失敗（' + aiErr(e) + '），先用規則整理，請檢查一下。'; return null; });
+    }
+    return null;
+  }).then(function (done) {
+    if (done !== null && done !== undefined) return;
+    if (/✅/.test(stat.textContent)) return;
+    var r = parsePasted(t);
+    var need = r.words.filter(function (w) { return !DICT[w]; });
+    return ocrTranslate(need).then(function (tr) {
+      OCR.rows = r.words.map(function (w) { var d = DICT[w]; return { en: w, zh: d ? d.zh : (tr[w] || ''), emo: d ? d.emo : '', on: true }; });
+      OCR.sents = r.sents; OCR.ran = true; renderOcrRows(); bar.style.width = '100%';
+      stat.textContent = '✅ 從貼上的文字找到 ' + OCR.rows.length + ' 個單字、' + OCR.sents.length + ' 個句型（規則整理，請檢查一下）。';
+    });
+  });
 }
 function runAi() {
   if (!OCR.files.length) { toast('請先選擇照片'); return; }
@@ -3408,16 +3465,18 @@ function runAi() {
       var found = OCR.rows.map(function (r) { return r.en; });
       if (!OCR.raw.length && !found.length) { stat.textContent = '⚠️ 照片裡找不到英文字。請正面拍、靠近一點再試。'; return; }
       stat.textContent = '🤖 請 Claude 校正單字和句型…（約 10～30 秒）'; bar.style.width = '70%';
-      return aiAsk(AI_TEXT + OCR.raw.join('\n').slice(0, 12000) + '\n\nWords the OCR is fairly sure about: ' + found.join(', ')).then(function (j) { aiApply(j, stat); });
+      return aiAsk(AI_TEXT + OCR.raw.join('\n').slice(0, 12000) + '\n\nWords the OCR is fairly sure about: ' + found.join(', ')).then(function (j) { aiApply(j, stat, '離線文字'); });
     });
   }
   var p;
   if (AI.img) {
     stat.textContent = '⏳ 準備照片…'; bar.style.width = '10%';
-    p = Promise.all(OCR.files.slice(0, 4).map(imgBlob)).then(function (blobs) {
-      stat.textContent = '🤖 Claude 正在看課本…（約 10～30 秒）'; bar.style.width = '45%';
-      return aiAsk(AI_READ, { images: blobs });
-    }).then(function (j) { aiApply(j, stat); }, function (e) {
+    var files = OCR.files.slice(0, Math.max(1, Math.min(4, AI.maxImg))), crops = files.length * 3 <= AI.maxImg;
+    p = Promise.all(files.map(function (f) { return imgTiles(f, crops); })).then(function (groups) {
+      var blobs = [].concat.apply([], groups).slice(0, AI.maxImg);
+      stat.textContent = '🤖 Claude 正在仔細看課本（' + blobs.length + ' 張放大圖）…約 20～60 秒'; bar.style.width = '45%';
+      return aiAsk(AI_READ, { images: blobs, modelTier: 'complex' });
+    }).then(function (j) { aiApply(j, stat, '照片'); }, function (e) {
       if (e && /images_unavailable|image_rejected|capability_removed|invalid_request/.test(e.code || '')) { AI.img = false; diag('🤖 不能傳照片（' + e.code + '），改用文字'); return viaText(); }
       throw e;
     });
@@ -3720,6 +3779,7 @@ var ACTIONS = {
     makeScene(th).then(function (sc) { th.scene = sc; finishImport(th); });
   },
   'ocr-ai': runAi,
+  'ocr-paste': runPaste,
   'ocr-sent-add': function () { OCR.sents = OCR.sents || []; OCR.sents.push(''); OCR.ran = true; renderOcrRows(); var ins = document.querySelectorAll('[data-ocr-sent]'); if (ins.length) ins[ins.length - 1].focus(); },
   'ocr-sent-del': function (el) { OCR.sents.splice(+el.getAttribute('data-i'), 1); renderOcrRows(); },
   'scene-play': function (el) { var id = el.getAttribute('data-id'); Games.rpg(); Games.rpgScene('cs_' + id); },
