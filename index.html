@@ -991,7 +991,7 @@ function xferApply(themes) {
     if (!t || typeof t !== 'object' || !t.id || !Array.isArray(t.words) || t.id === 'mycards') return;
     var th = { id: String(t.id).slice(0, 40), name: cleanStr(t.name, 30) || '匯入的主題', en: cleanStr(t.en, 40), emo: cleanStr(t.emo, 8) || '📖', custom: true,
       words: t.words.map(function (w) { return { en: cleanStr(w && w.en, 40).toLowerCase(), zh: cleanStr(w && w.zh, 20), emo: cleanStr(w && w.emo, 8) }; }).filter(function (w) { return w.en; }).slice(0, 80) };
-    if (Array.isArray(t.sentences)) th.sentences = t.sentences.map(function (x) { return cleanStr(x); }).filter(Boolean).slice(0, 12);
+    if (Array.isArray(t.sentences)) th.sentences = t.sentences.map(function (x) { return cleanStr(x); }).filter(Boolean).slice(0, 60);
     if (t.scene && Array.isArray(t.scene.rounds)) { try { th.scene = cleanScene(t.scene, th); th.scene.by = t.scene.by === 'claude' ? 'claude' : 'rule'; if (t.scene.name) th.scene.name = cleanStr(t.scene.name, 30); } catch (e) {} }
     S.customThemes = (S.customThemes || []).filter(function (x) { return x.id !== th.id; }); S.customThemes.push(th);
     S.deletedThemes = del = del.filter(function (id) { return id !== th.id; }); n++;
@@ -3394,6 +3394,7 @@ function imgTiles(file, withCrops) {
 }
 var AI_READ = 'These photos show a page of an English textbook (or picture book) for young children in Taiwan.\n' +
   'Find (1) the vocabulary taught on the page: usually the labels under the pictures, e.g. in a "Vocabulary" box; and (2) the sentence patterns: whole example sentences, e.g. in a "Sentence Patterns" box or speech bubbles.\n' +
+  'Each photo may be a different page. Some books show one big word or one sentence per page under a picture: then that caption IS the item to collect (a word/phrase goes in words, a full sentence goes in sentences). Collect items from EVERY photo; some photos may be rotated.\n' +
   'For each page you may get the whole photo first, then zoomed crops of its top and bottom halves: they are the SAME page, so read small print from the crops and list each item only once. The photo may be tilted, curved or shadowed: read carefully, letter by letter, and do not guess words that are not printed.\n' +
   'Ignore page numbers, section titles such as "Vocabulary", and words printed inside the pictures. Join sentences that wrap onto two lines. Keep the spelling and punctuation exactly as printed. If you see no sentences, return an empty list.\n' +
   'Reply with JSON only, nothing else:\n{"title_zh":"short topic name in Traditional Chinese (Taiwan), at most 6 characters","title_en":"short English topic name","emo":"one emoji for the topic","words":[{"en":"word as printed, lowercase","zh":"Traditional Chinese meaning (Taiwan)","emo":"one emoji"}],"sentences":["..."]}';
@@ -3406,8 +3407,8 @@ function aiApply(j, stat, how) {
     var en = cleanStr(w && w.en, 40).toLowerCase().replace(/[^a-z' -]/g, '').trim(), d = DICT[en];
     if (!en || seen[en]) return null; seen[en] = 1;
     return { en: en, zh: cleanStr(w.zh, 20) || (d ? d.zh : ''), emo: cleanStr(w.emo, 8) || (d ? d.emo : ''), on: true };
-  }).filter(Boolean).slice(0, 60);
-  OCR.sents = (Array.isArray(j.sentences) ? j.sentences : []).map(function (t) { return cleanStr(t, 160); }).filter(function (t) { return /[a-z]/i.test(t); }).slice(0, 12);
+  }).filter(Boolean).slice(0, 150);
+  OCR.sents = (Array.isArray(j.sentences) ? j.sentences : []).map(function (t) { return cleanStr(t, 160); }).filter(function (t) { return /[a-z]/i.test(t); }).slice(0, 60);
   OCR.meta = { en: cleanStr(j.title_en, 40), emo: cleanStr(j.emo, 8) };
   var nm = $('ocrName'); if (nm && !nm.value && j.title_zh) nm.value = cleanStr(j.title_zh, 20);
   OCR.ran = true; renderOcrRows(); $('ocrBar').style.width = '100%';
@@ -3471,12 +3472,31 @@ function runAi() {
   var p;
   if (AI.img) {
     stat.textContent = '⏳ 準備照片…'; bar.style.width = '10%';
-    var files = OCR.files.slice(0, Math.max(1, Math.min(4, AI.maxImg))), crops = files.length * 3 <= AI.maxImg;
-    p = Promise.all(files.map(function (f) { return imgTiles(f, crops); })).then(function (groups) {
-      var blobs = [].concat.apply([], groups).slice(0, AI.maxImg);
-      stat.textContent = '🤖 Claude 正在仔細看課本（' + blobs.length + ' 張放大圖）…約 20～60 秒'; bar.style.width = '45%';
-      return aiAsk(AI_READ, { images: blobs, modelTier: 'complex' });
-    }).then(function (j) { aiApply(j, stat, '照片'); }, function (e) {
+    // 全部照片都要看：少的話每張加放大裁切；多的話分批（每批最多 per 張），兩批同時跑，最後合併
+    var files = OCR.files.slice(0, 40), crops = files.length <= 2 && AI.maxImg >= 3, per = crops ? 1 : Math.max(1, Math.min(4, AI.maxImg)), batches = [];
+    for (var bi = 0; bi < files.length; bi += per) batches.push(files.slice(bi, bi + per));
+    var results = [], doneN = 0, nextB = 0, failed = 0, lastErr = null;
+    var tick = function () { stat.textContent = '🤖 Claude 正在仔細看 ' + files.length + ' 張照片…（已完成 ' + doneN + ' / ' + batches.length + ' 批，每批約 20～60 秒）'; bar.style.width = Math.round(10 + 85 * doneN / batches.length) + '%'; };
+    var worker = function () {
+      if (nextB >= batches.length) return Promise.resolve();
+      var k = nextB++;
+      return Promise.all(batches[k].map(function (f) { return imgTiles(f, crops); })).then(function (groups) {
+        var blobs = [].concat.apply([], groups).slice(0, AI.maxImg);
+        return aiAsk(AI_READ + (batches.length > 1 ? '\n(These are photos ' + (k * per + 1) + '-' + (k * per + batches[k].length) + ' of ' + files.length + ' from the same book.)' : ''), { images: blobs, modelTier: 'complex' });
+      }).then(function (j) { results[k] = j; }, function (e) {
+        if (e && /images_unavailable|capability_removed|not_granted|sampling_disabled|session_expired/.test(e.code || '')) throw e;
+        failed++; lastErr = e; diag('🤖 第 ' + (k + 1) + ' 批失敗：' + ((e && (e.code || e.message)) || e));
+      }).then(function () { doneN++; tick(); return worker(); });
+    };
+    tick();
+    p = Promise.all([worker(), worker()]).then(function () {
+      var ok = results.filter(Boolean); if (!ok.length) throw lastErr || new Error('Claude 沒有回覆');
+      var m = { title_zh: ok[0].title_zh, title_en: ok[0].title_en, emo: ok[0].emo, words: [], sentences: [] };
+      ok.forEach(function (j) { if (Array.isArray(j.words)) m.words = m.words.concat(j.words); if (Array.isArray(j.sentences)) m.sentences = m.sentences.concat(j.sentences); });
+      var seenS = {}; m.sentences = m.sentences.filter(function (t) { var k2 = String(t).toLowerCase().replace(/[^a-z]/g, ''); if (!k2 || seenS[k2]) return false; seenS[k2] = 1; return true; });
+      aiApply(m, stat, '照片');
+      if (failed) stat.textContent += '（有 ' + failed + ' 批沒辨識成功：' + aiErr(lastErr) + '，可以只選那幾張再試一次）';
+    }, function (e) {
       if (e && /images_unavailable|image_rejected|capability_removed|invalid_request/.test(e.code || '')) { AI.img = false; diag('🤖 不能傳照片（' + e.code + '），改用文字'); return viaText(); }
       throw e;
     });
@@ -3497,9 +3517,9 @@ function makeScene(t) {
 function aiScenePrompt(t, sents) {
   return 'Write a role-play dialogue game for a 5-year-old child in Taiwan who is learning English.\n' +
     'Topic: ' + t.name + (t.en ? ' (' + t.en + ')' : '') + '\nVocabulary: ' + (t.words || []).map(function (w) { return w.en; }).join(', ') +
-    '\nSentence patterns from the textbook:\n- ' + sents.join('\n- ') + '\n\n' +
+    '\nSentence patterns from the textbook' + (sents.length > 8 ? ' (many; pick the 4-6 most useful and kid-friendly ones to practise)' : '') + ':\n- ' + sents.slice(0, 40).join('\n- ') + '\n\n' +
     'Make 4 to 6 rounds in a fun real-life place that fits the topic. In each round the NPC says a line, and the child picks the right reply from 3 choices: 1 right and 2 silly wrong ones.\n' +
-    'Rules:\n- Every sentence pattern must be practised. The child must say each pattern (or a reply built from it) in at least one round. If a pattern is a question, also make one round where the NPC asks it and the child answers, and one where the child asks it.\n' +
+    'Rules:\n- Every (chosen) sentence pattern must be practised. The child must say each pattern (or a reply built from it) in at least one round. If a pattern is a question, also make one round where the NPC asks it and the child answers, and one where the child asks it.\n' +
     '- Use the vocabulary words often.\n- Every line has a simple version (3 to 7 words) and an advanced version (one natural sentence, at most 14 words).\n' +
     '- Wrong choices use the same grammar as the right one but are clearly silly and funny (wrong object, an animal, nonsense). Never rude or scary. Each has a short funny NPC reaction ending with one emoji.\n' +
     '- "re" is the NPC\'s short friendly reply after the right answer, ending with one emoji.\n' +
