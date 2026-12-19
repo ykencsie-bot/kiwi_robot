@@ -1174,21 +1174,33 @@ function speakCloud(t) {
   });
 }
 // ---- 內建語音包（Kokoro 預錄，放在 voice/ 資料夾；App 內預覽擋掉系統語音時也能出聲）----
-var VPack = { state: 'idle', map: {}, bufs: [], srcs: [], req: 0 };
+// 語音包切成約 20 秒一段的小檔；只解壓要用的段落，最多留約 4 分鐘（以前整包解壓 ≈ 800 MB，iPhone 會把頁面關掉）
+var VPack = { state: 'idle', map: {}, chunks: [], srcs: [], req: 0, tick: 0, cacheSec: 0 };
+var VPACK_CACHE_SEC = 240;
 function vkey(t) { return String(t).toLowerCase().replace(/[’]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
 function decodeAudio(ctx, ab) { return new Promise(function (res, rej) { var p = ctx.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); }); }
 function loadPackFile(name) {
-  var ctx = ac(), bi;
   return Promise.all([
-    fetch('voice/' + name + '.json').then(function (r) { if (!r.ok) throw new Error('json ' + r.status); return r.json(); }),
-    fetch('voice/' + name + '.mp3').then(function (r) { if (!r.ok) throw new Error('mp3 ' + r.status); return r.arrayBuffer(); })
+    fetch('voice/' + name + '-c.json').then(function (r) { if (!r.ok) throw new Error('json ' + r.status); return r.json(); }),
+    fetch('voice/' + name + '-c.mp3').then(function (r) { if (!r.ok) throw new Error('mp3 ' + r.status); return r.arrayBuffer(); })
   ]).then(function (r) {
-    return decodeAudio(ctx, r[1]).then(function (b) {
-      bi = VPack.bufs.length; VPack.bufs.push(b);
-      var n0 = 0; Object.keys(r[0]).forEach(function (k) { var n = vkey(k); if (n && !VPack.map[n]) { VPack.map[n] = [r[0][k][0], r[0][k][1], bi]; n0++; } });
-      return n0;
-    });
+    var j = r[0], ab = r[1], base = VPack.chunks.length;
+    // 有些主機會在檔案開頭的 ID3 標籤塞資料（例如內容憑證），整個檔案往後移；用總長度算出位移補回來
+    var total = 0; j.chunks.forEach(function (c) { total += c[1]; }); var sh = ab.byteLength - total;
+    j.chunks.forEach(function (c, i) { var a = i ? c[0] + sh : 0; VPack.chunks.push({ ab: ab.slice(a, c[0] + sh + c[1]), sec: c[2], buf: null, p: null, used: 0 }); });
+    var n0 = 0; Object.keys(j.clips).forEach(function (k) { var n = vkey(k), v = j.clips[k]; if (n && !VPack.map[n]) { VPack.map[n] = [v[0], v[1], base + v[2]]; n0++; } });
+    return vchunk(base).then(function () { return n0; }); // 先解一段，確認這台裝置能播
   });
+}
+function vchunk(i) {
+  var c = VPack.chunks[i]; c.used = ++VPack.tick;
+  if (c.buf) return Promise.resolve(c.buf);
+  if (!c.p) c.p = decodeAudio(ac(), c.ab.slice(0)).then(function (b) { c.p = null; if (!c.buf) { c.buf = b; VPack.cacheSec += c.sec; vtrim(); } return b; }, function (e) { c.p = null; throw e; });
+  return c.p;
+}
+function vtrim() {
+  var list = VPack.chunks.filter(function (c) { return c.buf; }).sort(function (a, b) { return a.used - b.used; });
+  for (var i = 0; i < list.length - 1 && VPack.cacheSec > VPACK_CACHE_SEC; i++) { list[i].buf = null; VPack.cacheSec -= list[i].sec; }
 }
 function loadPack2() {
   if (!VPack.p2) VPack.p2 = loadPackFile('pack2').then(function (n2) { VPack.p2ok = true; diag('🎧 第二批常用字語音已載入（' + n2 + ' 段）'); }, function (e) { VPack.p2ok = false; diag('🎧 第二批語音載入失敗：' + ((e && e.message) || e)); });
@@ -1208,7 +1220,7 @@ function loadVoicePack() {
 }
 // 把一句話拆成語音包裡有的片段（整句優先，其次最長的詞組）
 function vplan(t) {
-  var m = VPack.map, whole = vkey(t); if (!whole) return null;
+  var m = VPack.map, whole = vkey(t); VPack.lastMiss = 0; if (!whole) return null;
   if (m[whole]) return [m[whole]];
   var w = whole.split(' '), out = [], miss = 0, i = 0;
   while (i < w.length) {
@@ -1220,7 +1232,7 @@ function vplan(t) {
   return out.length && miss <= Math.floor(w.length * 0.25) ? out : null;
 }
 function speakPack(t, strict) {
-  VPack.req++;
+  var my = ++VPack.req;
   if (VPack.state !== 'ready') return false;
   var plan = vplan(t); if (!plan || (strict && VPack.lastMiss)) return false;
   var ctx = ac(); if (!ctx) return false;
@@ -1229,24 +1241,43 @@ function speakPack(t, strict) {
   VPack.srcs.forEach(function (s) { try { s.stop(); } catch (e) {} }); VPack.srcs = [];
   if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) {}
   try { player.pause(); } catch (e) {}
+  var rate = SPEAK_RATE.pack, ready = plan.every(function (c) { return VPack.chunks[c[2]].buf; });
+  if (ready) vplay(t, plan, plan.map(function (c) { var ch = VPack.chunks[c[2]]; ch.used = ++VPack.tick; return ch.buf; }), rate, ctx);
+  else Promise.all(plan.map(function (c) { return vchunk(c[2]); })).then(function (bufs) { if (my === VPack.req) vplay(t, plan, bufs, rate, ctx); },
+    function (e) { diag('🎧 語音段落解碼失敗：' + ((e && e.message) || e)); if (my === VPack.req) speakFallback(t); });
+  return true;
+}
+function vplay(t, plan, bufs, rate, ctx) {
   var at = ctx.currentTime + 0.03, g = ctx.createGain(); g.gain.value = 1; g.connect(ctx.destination);
-  plan.forEach(function (c) {
-    var src = ctx.createBufferSource(), rate = SPEAK_RATE.pack; src.buffer = VPack.bufs[c[2] || 0]; src.playbackRate.value = rate; src.connect(g);
+  plan.forEach(function (c, k) {
+    var src = ctx.createBufferSource(); src.buffer = bufs[k]; src.playbackRate.value = rate; src.connect(g);
     src.start(at, c[0], c[1]); VPack.srcs.push(src); at += c[1] / rate + (plan.length > 1 ? 0.04 : 0);
   });
   setVoiceStat('🎧 內建語音：「' + t + '」' + (IS_IOS ? '（沒聽到？請關掉靜音、調大音量）' : ''));
+  // iPhone 剛用完麥克風時，音訊可能卡在暫停（interrupted）→ 0.6 秒內沒恢復就改用其他語音，不要沉默
+  if (ctx.state !== 'running') {
+    var mine = VPack.srcs;
+    setTimeout(function () {
+      if (ctx.state === 'running' || VPack.srcs !== mine) return;
+      mine.forEach(function (s) { try { s.stop(); } catch (e) {} }); VPack.srcs = [];
+      diag('🎧 內建語音卡住（' + ctx.state + '），改用其他語音'); speakFallback(t);
+    }, 600);
+  }
   return true;
 }
 function speak(text) {
   var t = normalizeForSpeech(text);
   if (!t) return;
-  var needP2 = VPack.state === 'ready' && !VPack.p2ok && VPack.p2ok !== false;
-  if (speakPack(t, needP2)) return;
-  if (needP2) {
-    var my = ++VPack.req; setVoiceStat('⏳ 第一次載入常用字語音（約 9 MB），請稍等…');
-    loadPack2().then(function () { if (my === VPack.req && !speakPack(t)) speakFallback(t); }); return;
+  // 只有每個字都有預錄才用內建語音；缺字時整句改用其他語音（以前會直接跳過缺的字，聽起來像沒說完）
+  if (speakPack(t, true)) return;
+  var my = VPack.req, done = false;
+  var go = function (tryPack) { if (done || my !== VPack.req) return; done = true; if (!(tryPack && speakPack(t, true))) speakFallback(t); };
+  if (VPack.state === 'ready' && !VPack.p2ok && VPack.p2ok !== false) {
+    // 第二批常用字還沒下載完：最多等 1.5 秒，等不到先用其他語音，不讓角色沉默
+    setVoiceStat('⏳ 載入常用字語音中…');
+    loadPack2().then(function () { go(true); }); setTimeout(function () { go(false); }, 1500); return;
   }
-  if (VPack.state === 'loading') { VPack.loading.then(function () { if (!speakPack(t)) speakFallback(t); }); return; }
+  if (VPack.state === 'loading') { VPack.loading.then(function () { go(true); }); setTimeout(function () { go(false); }, 2500); return; }
   speakFallback(t);
 }
 var ClaudeTTS = { t: null, tried: false };
@@ -2400,6 +2431,7 @@ Pron.blocked = function () {
     '<div class="pron-row"><button class="big-btn" data-action="pron-listen">🔊 先聽標準發音</button></div>';
 };
 Pron.stopAudio = function () {
+  VPack.req++; // 還在解壓的語音不要在錄音時才冒出來
   if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) {}
   try { VPack.srcs.forEach(function (s) { try { s.stop(); } catch (e) {} }); VPack.srcs = []; } catch (e) {}
   try { player.pause(); } catch (e) {}
@@ -2585,6 +2617,7 @@ function allScenes() {
 }
 Games.rpg = function () {
   G = { kind: 'rpg' };
+  (VPack.loading || Promise.resolve()).then(function () { if (VPack.state === 'ready') loadPack2(); }); // 先下載對話要用的常用字語音
   var mode = S.settings.rpgMode;
   openModal('🎭 RPG 情境角色扮演', '<div class="game-area" id="ga"></div>', { voice: true });
   $('ga').innerHTML = '<div class="seg" style="grid-template-columns:1fr 1fr;margin:0"><button class="chip' + (mode === 'simple' ? ' on' : '') + '" data-action="rpg-mode" data-mode="simple">⭐ 簡單單句</button><button class="chip' + (mode === 'adv' ? ' on' : '') + '" data-action="rpg-mode" data-mode="adv">⭐⭐ 進階短句</button></div>' +
