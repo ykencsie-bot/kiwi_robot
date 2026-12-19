@@ -732,15 +732,15 @@ var RPG_SCENES = [
   // 課本第 22 頁的句型產生的對話（re = 答對後 NPC 的回應）
   { id: 'world', name: '環遊世界', en: 'Around the World', emo: '🌍', npc: '🧑‍💼', npcName: 'Travel Guide', bg: 'rgba(80,200,255,.16)', rounds: [
     { q: 'Where are you going?', qa: 'Hello! Which country do you want to visit?', ok: ['I am going to Japan.', 'I want to visit Japan with my family.'], re: 'Japan is a beautiful country! 🗾',
-      bad: [['I am going to the moon.', 'I want to visit the moon by bus.', 'The moon is not a country! 🌙'], ['I am going to bed.', 'I want to visit my bed right now.', 'Sleepy? We are traveling! 😴']] },
+      bad: [['I am going to the moon.', 'I want to visit the moon by bus.', 'The moon is not a country! 🌙'], ['I am going to bed.', 'I want to visit my bed right now.', 'Tired? We are traveling! 😴']] },
     { q: 'What do we need?', qa: 'We want to travel to another country. What do we need?', ok: ['We need a passport.', 'We need a passport to travel to another country.'], re: 'Yes! Here is your passport. 🛂',
-      bad: [['We need a banana.', 'We need a banana to travel to another country.', 'A banana? You cannot fly with a banana! 🍌'], ['We need a pillow.', 'We need a pillow to travel to another country.', 'A pillow is for sleeping! 🛏️']] },
+      bad: [['We need a banana.', 'We need a banana to travel to another country.', 'A banana? You cannot fly with a banana! 🍌'], ['We need a bed.', 'We need a bed to travel to another country.', 'A bed is for sleeping! 🛏️']] },
     { q: 'How many languages can you speak?', qa: 'I can speak English and Japanese. How many languages can you speak?', ok: ['I can speak two languages.', 'I can speak two languages, Chinese and English.'], re: 'Wow, two languages! Great job! 🗣️',
-      bad: [['I can speak cat.', 'I can speak cat language. Meow!', 'Meow? Cats cannot talk! 🐱'], ['I can eat two languages.', 'I can eat two languages for lunch.', 'You cannot eat a language! 😆']] },
+      bad: [['I can speak cat.', 'I can speak cat language.', 'Haha! Cats cannot talk! 🐱'], ['I can eat two languages.', 'I can eat two languages for lunch.', 'You cannot eat a language! 😆']] },
     { q: 'Now you ask me!', qa: 'Now it is your turn. Ask me a question!', ok: ['How many languages can you speak?', 'How many languages can you speak?'], re: 'I can speak three languages! 🌏',
       bad: [['How many socks can you eat?', 'How many socks can you eat for lunch?', 'Socks? That is so silly! 🧦'], ['How many languages can you sleep?', 'How many languages can you sleep in?', 'Haha! You speak a language! 💤']] },
     { q: 'Look! What is this?', qa: 'Look at this money. Do you know what it is?', ok: ['It is the currency.', 'It is the currency of Japan.'], re: 'Yes! We use it to buy food. 💴',
-      bad: [['It is a cookie.', 'It is a round chocolate cookie.', 'Do not eat the money! 🍪'], ['It is a flag.', 'It is the flag of Japan.', 'No, a flag is on a pole! 🏁']] }
+      bad: [['It is a cookie.', 'It is a round chocolate cookie.', 'Do not eat the money! 🍪'], ['It is a flag.', 'It is the flag of Japan.', 'No, a flag is on a stick! 🏁']] }
   ] }
 ];
 
@@ -1134,7 +1134,7 @@ function speakSystem(t, noFallback) {
     var u = new SpeechSynthesisUtterance(t), started = false;
     u.lang = 'en-US'; u.rate = SPEAK_RATE.sys; u.pitch = 1.05; if (enVoice) u.voice = enVoice;
     u.onstart = function () { started = true; setVoiceStat('🗣️ 系統語音：「' + t + '」' + (IS_IOS ? '（沒聽到？請關掉靜音、調大音量）' : '')); };
-    u.onerror = function (e) { started = true; setVoiceStat('❌ 系統語音錯誤：' + (e.error || '?')); if (!noFallback) cloudBackup(t); };
+    u.onerror = function (e) { started = true; setVoiceStat('❌ 系統語音錯誤：' + (e.error || '?')); if (!noFallback) cloudBackup(t); else speakPack(t, false); };
     var go = function () { try { speechSynthesis.resume && speechSynthesis.resume(); } catch (e) {} speechSynthesis.speak(u); };
     if (busy) setTimeout(go, 120); else go(); // iOS：cancel 後立刻 speak 有時會被吃掉
     setVoiceStat('⏳ 系統語音準備中…');
@@ -1142,13 +1142,14 @@ function speakSystem(t, noFallback) {
       if (started) return;
       var nv = (speechSynthesis.getVoices() || []).length;
       setVoiceStat('❌「' + t + '」系統語音沒有出聲' + (nv ? '' : '（這個環境沒有語音包）') + '〔內建:' + VPack.state + '/' + Object.keys(VPack.map).length + '・Claude:' + (ClaudeTTS.t ? '有' : '無') + '〕' + (noFallback ? '' : '，改試雲端語音…'));
-      if (!noFallback) cloudBackup(t);
+      if (!noFallback) cloudBackup(t); else if (speakPack(t, false)) setVoiceStat('🎧 其他語音都沒出聲，改用內建語音（缺少的字會略過）');
     }, 2200);
     return true;
   } catch (e) { setVoiceStat('❌ 系統語音失敗'); return false; }
 }
 function cloudBackup(t) {
   speakCloud(t).then(function () { setVoiceStat('☁️ 已改用雲端語音：「' + t + '」'); }, function (why) {
+    if (speakPack(t, false)) return setVoiceStat('🎧 其他語音都沒出聲，改用內建語音（缺少的字會略過）');
     setVoiceStat('❌ 系統與雲端語音都沒有聲音（' + why + '）。請把 iPhone 靜音開關撥開、音量調大，或改用 Safari 開啟。');
   });
 }
