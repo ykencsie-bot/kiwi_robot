@@ -494,7 +494,7 @@ input[type=file]{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:
 
   <!-- 2.5 Magic Theater -->
   <section class="card hidden" id="theater">
-    <div class="card-head"><div><h2>🎬 魔法劇場 <span class="en">MAGIC THEATER</span></h2><p class="sub">看 3D 動畫，跟 Sophia 和 Leo 一起說英文</p></div></div>
+    <div class="card-head"><div><h2>🎬 魔法劇場 <span class="en">MAGIC THEATER</span></h2><p class="sub">看 3D 動畫，再跟 Sophia 學單字和句子</p></div></div>
     <div class="th-list" id="thHome"></div>
   </section>
 
@@ -2730,7 +2730,7 @@ Theater.tiles = function () {
   }).join('');
 };
 Theater.home = function () { if (!Theater.eps) return; $('thHome').innerHTML = Theater.tiles(); $('theater').classList.remove('hidden'); };
-Theater.play = function (id) {
+Theater.play = function (id, lesson) { // lesson：直接從後面的教學開始
   var ep = (Theater.eps || []).filter(function (e) { return e.episode_id === id; })[0]; if (!ep) return;
   Pron.stopAudio();
   G = { kind: 'theater', ep: ep, asked: {}, tries: {}, got: {}, state: 'play', line: null, word: -1, slow: false };
@@ -2739,6 +2739,8 @@ Theater.play = function (id) {
     '<div class="th-sub" id="thSub"><div class="th-en" id="thEn"></div><div class="th-zh" id="thZh"></div></div>' +
     '<div class="th-ctl"><button id="thPlay" data-action="th-toggle" aria-label="播放或暫停">⏸️</button><button id="thSlow" data-action="th-slow" aria-label="慢速">🐌</button><button class="th-mic" id="thMic" data-action="th-mic" aria-label="輪到我說">🎤</button></div></div>');
   var my = ++Theater.seq, v = $('thV');
+  if (lesson && ep.lesson_start) { ep.scenes.forEach(function (s, i) { if (s.end <= ep.lesson_start) G.asked[i] = 1; });
+    var jump = function () { try { v.currentTime = ep.lesson_start + 0.02; } catch (e) {} }; if (v.readyState >= 1) jump(); else v.addEventListener('loadedmetadata', jump, { once: true }); }
   modalCleanup = function () { Theater.seq++; cancelAnimationFrame(Theater.raf); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} };
   v.addEventListener('ended', function () { if (my === Theater.seq) Theater.end(); });
   v.addEventListener('error', function () { if (my !== Theater.seq) return; diag('🎬 影片錯誤：' + (v.error && v.error.code)); toast('📶 影片載入失敗，請檢查網路後再試一次'); });
@@ -2770,6 +2772,7 @@ Theater.tick = function (v) {
   for (i = 0; i < G.ep.scenes.length; i++) {
     var sc = G.ep.scenes[i];
     if (sc.interactive_pause && !G.asked[i] && t >= sc.pause_at && t < sc.end) return Theater.ask(i);
+    if (sc.lesson && t >= sc.start && t < sc.end && $('thBub').innerHTML) $('thBub').innerHTML = ''; // 教學時黑板上已經有單字和圖
     for (k = 0; k < sc.lines.length; k++) {
       var ln = sc.lines[k]; if (t < ln.start || t > ln.end + 0.35) continue;
       if (G.line !== ln) { G.line = ln; G.word = -1; Theater.text(ln.text_en, ln.text_zh); if (ln.word != null) Theater.bubble(ln.word); }
@@ -2825,7 +2828,7 @@ Theater.result = function (i, score) {
 };
 Theater.end = function () {
   var ep = G.ep, asks = [], rate = G.rate || {};
-  ep.scenes.forEach(function (s, i) { if (s.interactive_pause) asks.push(rate[i] || 0); });
+  ep.scenes.forEach(function (s, i) { if (s.interactive_pause && rate[i]) asks.push(rate[i]); });
   var st = Math.max(1, Math.round(asks.reduce(function (a, b) { return a + b; }, 0) / (asks.length || 1)));
   if (!S.theater) S.theater = {};
   var old = S.theater[ep.episode_id] || { stars: 0, n: 0 }; S.theater[ep.episode_id] = { stars: Math.max(old.stars, st), n: old.n + 1, at: Date.now() };
@@ -2834,7 +2837,7 @@ Theater.end = function () {
   $('ga').innerHTML = '<div class="th-stars">' + Theater.starStr(st) + '</div><div class="th-words">' + ep.target_words.map(function (w) {
     return '<button class="choice" data-action="say" data-text="' + esc(w.en) + '">' + w.emo + '<small>' + esc(w.en) + '</small><small style="font-weight:600;color:var(--muted)">' + esc(w.zh) + '</small></button>'; }).join('') + '</div>' +
     '<button class="big-btn gold" style="min-height:64px;font-size:18px" data-action="th-memory" data-id="' + esc(ep.episode_id) + '">🃏 用這些單字玩翻翻樂</button>' +
-    '<div class="row"><button class="big-btn" data-action="th-play" data-id="' + esc(ep.episode_id) + '">🔁 再看一次</button><button class="big-btn green" data-action="th-play" data-id="' + esc(next.episode_id) + '">🎬 下一部 ' + next.emo + '</button></div>' +
+    '<div class="row"><button class="big-btn" data-action="th-play" data-id="' + esc(ep.episode_id) + '">🔁 再看一次</button>' + (ep.lesson_start ? '<button class="big-btn" data-action="th-lesson" data-id="' + esc(ep.episode_id) + '">👩‍🏫 再學一次</button>' : '') + '<button class="big-btn green" data-action="th-play" data-id="' + esc(next.episode_id) + '">🎬 下一部 ' + next.emo + '</button></div>' +
     '<button class="big-btn" data-action="close-modal">🏠 回首頁</button>';
   addStars(10, $('ga')); cheer(); save(); Theater.home();
 };
@@ -3878,6 +3881,7 @@ var ACTIONS = {
   'hw-trace': function (el) { G.trace = !G.trace; S.settings.hwTrace = G.trace; save(); el.textContent = '👀 描字' + (G.trace ? '開' : '關'); el.classList.toggle('gold', G.trace); Games.writeDraw(); },
   'hw-skip': function () { G.round++; Games.writeRound(); },
   'th-play': function (el) { Theater.play(el.getAttribute('data-id')); },
+  'th-lesson': function (el) { Theater.play(el.getAttribute('data-id'), true); },
   'th-toggle': function () { Theater.toggle(); },
   'th-slow': function () { var v = $('thV'); if (!v) return; G.slow = !G.slow; v.defaultPlaybackRate = v.playbackRate = G.slow ? 0.75 : 1; click(); Theater.ui(); },
   'th-mic': function () { Theater.mic(); },
