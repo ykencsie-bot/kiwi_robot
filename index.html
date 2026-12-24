@@ -266,6 +266,23 @@ input[type=file]{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:
 .th-stage{position:relative;border-radius:20px;overflow:hidden;background:#000;aspect-ratio:16/9;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .th-stage video{display:block;width:100%;height:100%;object-fit:cover}
 .th-live{position:absolute;inset:0;background:#241a3d}.th-live canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+.th-live{container-type:size}.fm{position:absolute;inset:0;overflow:hidden}.fm-cam{position:absolute;inset:0;will-change:transform}
+.th-stage video.fm-v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.fm.s{--x:71cqw}.fm.l{--x:23cqw}.fm.l .fm-prop.car{left:26.5cqw}
+.fm-prop{position:absolute;z-index:3;left:var(--x);bottom:-5cqw;width:46cqw;transform:translateX(-50%)}.fm-prop img{display:block;width:100%;filter:drop-shadow(0 1cqw 1.4cqw rgba(0,0,0,.45))}
+.fm-prop .open{position:absolute;inset:0;opacity:0}.fm-prop.opened .open{opacity:1}.fm-prop.opened .shut{opacity:0}
+.fm-prop.car{width:50cqw;bottom:1cqw;transition:transform .8s cubic-bezier(.2,.9,.3,1.1)}.fm-prop.car.away{transform:translateX(70cqw)}
+.fm-prop.shake img{animation:fmShake .16s infinite alternate}@keyframes fmShake{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg) translateY(-.7cqw)}}
+.fm-glow{position:absolute;z-index:3;left:var(--x);top:20cqw;width:60cqw;height:60cqw;margin:-30cqw;background:radial-gradient(closest-side,rgba(255,236,160,.95),rgba(255,214,110,.35) 50%,transparent);opacity:0;transition:opacity .3s}.fm-glow.on{opacity:1}
+.fm-cards{position:absolute;z-index:5;left:var(--x);top:16cqw;width:0;height:0;display:flex;align-items:center;justify-content:center}
+.fm-card{flex:none;width:23cqw;height:23cqw;border-radius:4cqw;background:linear-gradient(#fffdf6,#ffe9c4);border:1.1cqw solid #ffc95c;box-shadow:0 1.4cqw 3cqw rgba(60,20,0,.45),inset 0 0 2cqw rgba(255,190,90,.5);display:flex;align-items:center;justify-content:center;font-size:15cqw;line-height:1;overflow:hidden;color:#14213f;animation:fmPop .55s cubic-bezier(.2,1.6,.4,1) both,fmBob 2.4s .55s infinite alternate ease-in-out}
+.fm-card span{line-height:1}.fm-card img{width:100%;height:100%;object-fit:cover}.fm-card.txt{width:auto;min-width:23cqw;max-width:40cqw;height:15cqw;padding:0 2.5cqw}.fm-card.txt span{font-size:5.4cqw!important;text-align:center}
+@keyframes fmPop{from{transform:translateY(16cqw) scale(.1) rotate(-160deg)}to{transform:none}}@keyframes fmBob{from{transform:translateY(-.5cqw) rotate(-2deg)}to{transform:translateY(.8cqw) rotate(2deg)}}
+.fm-cards.many .fm-card{width:15.5cqw;height:15.5cqw;font-size:10cqw;margin:0 .8cqw}.fm-cards.many .fm-card.txt{min-width:0;max-width:17cqw;height:12cqw;padding:0 1cqw}.fm-cards.many .fm-card.txt span{font-size:3cqw!important}.fm-cards.yay .fm-card,.fm-pic.yay .fm-card{animation:fmYay .5s 2 ease-in-out}@keyframes fmYay{50%{transform:scale(1.18) rotate(5deg)}}
+.fm-board{display:none;position:absolute;z-index:4;left:50.8cqw;top:5.4cqw;right:0;bottom:0;color:#fffdf2;text-align:center;font-weight:900}.fm.lesson .fm-board{display:block}.fm.lesson .fm-prop,.fm.lesson .fm-glow,.fm.lesson .fm-cards{display:none}
+.fm-board b{position:absolute;left:1cqw;right:1cqw;top:2.6cqw;font-size:6.8cqw;line-height:1.12;overflow-wrap:anywhere}.fm-board b.mid{font-size:5.4cqw}.fm-board b.long{font-size:4.6cqw;top:1.6cqw}.fm-board b.big{font-size:17cqw;top:14cqw}
+.fm-pic{position:absolute;left:0;right:0;top:15cqw;bottom:2cqw;display:flex;align-items:center;justify-content:center}.fm-pic .fm-card{width:27cqw;height:27cqw;font-size:18cqw}.fm-pic .fm-card.txt{width:auto;height:18cqw}.fm-pic em{font-style:normal;font-size:10.5cqw;animation:fmPop .5s .15s cubic-bezier(.2,1.6,.4,1) both}.fm-pic em:nth-child(2){font-size:14.5cqw;margin-bottom:4cqw;animation-delay:.35s}.fm-pic em:nth-child(3){animation-delay:.55s}
+.fm-fx{position:absolute;inset:0;z-index:6;pointer-events:none}.fm-fx i{position:absolute;width:4.4cqw;height:4.4cqw;background:#fff6c8;clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);transform:scale(0);animation:fmTw .7s both}@keyframes fmTw{50%{transform:scale(var(--s)) rotate(45deg)}}
 .gen-btn{grid-column:1/-1;min-height:62px;font-size:18px}
 .gen-load{min-height:320px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-size:20px}
 .gen-wand{font-size:72px;animation:genWand 1s infinite alternate ease-in-out}@keyframes genWand{from{transform:rotate(-25deg)}to{transform:rotate(20deg)}}
@@ -579,6 +596,7 @@ input[type=file]{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:
   <div id="pronRes"></div>
 </div></div>
 <div class="toast" id="toast"></div>
+<script src="theater/film.js"></script>
 <script id="app-core">
 (function () {
 'use strict';
@@ -2793,6 +2811,7 @@ Theater.tick = function (v) {
 };
 Theater.bubble = function (i) {
   var w = G.ep.target_words[i]; if (!w) return;
+  if (G.ep.live && G.v.view) return; // 舞台上已經有大單字卡，直接點卡片就會唸
   $('thBub').innerHTML = '<button class="th-bub' + (G.got[i] ? ' got' : '') + '" data-action="th-bub" data-i="' + i + '" aria-label="' + esc(w.en) + '">' + vis(w) + (w.img || w.emo !== '🔤' ? '<small>' + esc(w.en) + '</small>' : '') + '</button>';
 };
 // 聽單字：先停影片，唸完自動繼續（輪到孩子說的時候就留在原地）
@@ -2862,7 +2881,7 @@ Theater.memory = function (id) {
 };
 
 /* ---- 8.7.1 選主題，自己變一集：單字套故事範本，在手機上即時演出 ----
-   畫面：theater/stage3d.js（共用同一個 WebGL 畫布；沒有 3D 時用簡單圖示代替）
+   畫面：theater/film.js（皮克斯風格的角色短片＋道具＋單字卡；載入失敗時用簡單圖示代替）
    配音：voice/gen-<主題>-c.*（內建主題整句預錄），其他單字用內建語音拼接，再不行才用系統語音 */
 var Gen = { last: {}, turn: 0, img: {} };
 Gen.UNC = 'music,food,clothing,clothes,bread,milk,water,juice,rice,soup,cheese,corn,candy,ice cream,money,rain,snow,hair,meat,salad,tea,coffee,sugar,salt,paper,art,soccer,basketball,baseball,tennis,breakfast,lunch,dinner,wind,weather,grass,ice,fire,sand,space,chocolate';
@@ -2975,27 +2994,23 @@ Gen.go = function (id) {
   openModal('✨ ' + t.name, '<div class="game-area" id="ga"><div class="gen-load"><span class="gen-wand">🪄</span><div class="gen-pics">' + ws.map(function (w) { return '<span>' + vis(w, true) + '</span>'; }).join('') + '</div><b>故事變變變…</b></div></div>');
   var my = ++Theater.seq; modalCleanup = function () { Theater.seq++; };
   sparkle();
+  var kind = Gen.turn++ % 2 ? 'car' : 'magic', film = window.TheaterFilm; if (film) film.unlock(kind); // 要在點擊當下先解鎖影片
   var builtin = BUILTIN_THEMES.indexOf(t) >= 0, wait = function (p, ms) { return Promise.race([p, new Promise(function (r) { setTimeout(r, ms); })]); };
   var base = (VPack.loading || Promise.resolve()).then(function () {
     if (VPack.state !== 'ready') return; // 沒有語音包：改用系統語音
     return Promise.all([Gen.pack('base'), builtin ? Gen.pack(t.id) : loadPack2()]);
   });
-  Promise.all([wait(base, 20000), wait(Theater.stage(), 12000), new Promise(function (r) { setTimeout(r, 1200); })]).then(function () {
+  Promise.all([wait(base, 20000), wait(film ? film.load(kind) : null, 12000), new Promise(function (r) { setTimeout(r, 1200); })]).then(function () {
     if (my !== Theater.seq) return;
-    var kind = App._3d && !App._3d.hasCar() ? 'magic' : (Gen.turn++ % 2 ? 'car' : 'magic');
     Theater.play(Gen.time(Gen.build(t, ws, kind)));
   });
-};
-Theater.stage = function () {
-  if (Theater.mod || !App._3d || !App._3d.stage) return Promise.resolve();
-  return import('./theater/stage3d.js').then(function (m) { Theater.mod = m; }, function (e) { diag('🎬 3D 舞台載入失敗，改用簡單畫面：' + ((e && e.message) || e)); });
 };
 /* 即時演出的「播放器」：跟 <video> 一樣有 currentTime / paused / play / pause，播放器其他程式共用 */
 function LiveShow(ep, host) {
   var me = this; this.ep = ep; this.t = 0; this.paused = true; this.playbackRate = 1; this.seeking = false; this.duration = ep.duration; this.ls = {}; this.cur = null; this.srcs = []; this.dead = false; this.fxAt = 0;
   this.lines = []; ep.scenes.forEach(function (s) { s.lines.forEach(function (l) { me.lines.push(l); }); });
   this.view = null;
-  if (Theater.mod && App._3d && App._3d.stage) { try { this.view = App._3d.stage.start(host, function (kit) { return Theater.mod.createStage(kit, ep); }); } catch (e) { diag('🎬 3D 舞台失敗：' + (e && e.message)); try { App._3d.stage.stop(); } catch (e2) {} } }
+  if (window.TheaterFilm) { try { this.view = TheaterFilm.create(host, ep, function (w) { return vis(w, true); }, esc); } catch (e) { diag('🎬 動畫畫面失敗，改用簡單畫面：' + (e && e.message)); } }
   if (!this.view) host.innerHTML = '<div class="gen-flat"><span id="gfT">👩‍🏫</span><div><b id="gfB"></b><i id="gfP"></i></div><span id="gfK">👦</span></div>';
   this.host = host; this.warm(0);
 }
@@ -3053,7 +3068,7 @@ LiveShow.prototype = {
     if (this.fh !== h + b) { this.fh = h + b; $('gfP').innerHTML = h; $('gfB').textContent = b; }
     $('gfT').className = who === 'teacher' ? 'on' : ''; $('gfK').className = who === 'kid' ? 'on' : ''; $('gfK').style.visibility = s.lesson ? 'hidden' : '';
   },
-  destroy: function () { if (this.dead) return; this.pause(); this.dead = true; this.hush(); if (this.view) { this.view = null; App._3d.stage.stop(); App._3d.mount($('stageHome')); } }
+  destroy: function () { if (this.dead) return; this.pause(); this.dead = true; this.hush(); if (this.view) { this.view.dispose(); this.view = null; } }
 };
 
 function gameEnd(msg, stars, big, again) {
@@ -4992,7 +5007,7 @@ H4sICCvOEmsCA29jci13b3Jkcy50eHQAXZ0JeurKkoS3wtYkJEAHTU8lgfHqO/+ILOHbX/czHF8bg1SV
     const el = renderer.domElement;
     el.addEventListener('pointerdown', (e) => { dragging = true; sx = e.clientX; moved = 0; vel = 0; lastInteract = performance.now(); });
     window.addEventListener('pointermove', (e) => { if (!dragging) return; const dx = e.clientX - sx; sx = e.clientX; moved += Math.abs(dx); rotY += dx * 0.012; vel = dx * 0.012; lastInteract = performance.now(); });
-    window.addEventListener('pointerup', () => { if (dragging && moved < 6 && api.onTap && !Race.isOn() && !Guest) api.onTap(); dragging = false; });
+    window.addEventListener('pointerup', () => { if (dragging && moved < 6 && api.onTap && !Race.isOn()) api.onTap(); dragging = false; });
     window.addEventListener('pointercancel', () => { dragging = false; });
 
     let last = performance.now();
@@ -5001,7 +5016,6 @@ H4sICCvOEmsCA29jci13b3Jkcy50eHQAXZ0JeurKkoS3wtYkJEAHTU8lgfHqO/+ILOHbX/czHF8bg1SV
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       if (document.hidden || !host || !host.isConnected) return;
       if (Race.isOn()) { Race.frame(dt, now); return; }
-      if (Guest) return; // 魔法劇場正在用這個畫布，由它自己畫
       const isHome = host.id === 'stageHome';
       if (isHome && App.inView && !App.inView('stageHome')) return;
       if (!dragging) { if (Math.abs(vel) > 0.0005) { rotY += vel; vel *= 0.93; } else if (now - lastInteract > 2500) rotY += dt * 0.35; }
@@ -5605,28 +5619,11 @@ H4sICCvOEmsCA29jci13b3Jkcy50eHQAXZ0JeurKkoS3wtYkJEAHTU8lgfHqO/+ILOHbX/czHF8bg1SV
         if (now - R.lastHud > 100) { R.lastHud = now; if (!P.fin) $('rvTime').textContent = fmtT(R.t); drawMap(); $('rvList').innerHTML = hudList(); o.sfx.engineSet(Math.min(1, P.v / VNITRO)); }
         renderer.render(rs, rcam);
       }
-      return { start, stop, frame, frontSign: frontSignOf, isOn: () => !!R, dbg: () => ({ R, rs, rcam, sample, LEN }) };
+      return { start, stop, frame, isOn: () => !!R, dbg: () => ({ R, rs, rcam, sample, LEN }) };
     })();
 
-    // 魔法劇場借用同一個 WebGL 畫布（iPhone 不能開太多個），也可以借玩家的車
-    let Guest = null;
-    const stage = {
-      start(el2, make) {
-        if (Race.isOn()) throw new Error('race is on');
-        const pr = renderer.getPixelRatio(), sh = renderer.shadowMap.enabled, st = renderer.shadowMap.type, exp = renderer.toneMappingExposure; let carG = null;
-        host = el2; el2.insertBefore(renderer.domElement, el2.firstChild); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-        const kit = { THREE, renderer, env: scene.environment, host: el2,
-          takeCar() {
-            if (!carRoot) return null; carG = new THREE.Group(); turntable.remove(carRoot); turntable.remove(gearGroup); carG.add(carRoot); carG.add(gearGroup);
-            carG.rotation.y = Race.frontSign(carRoot) < 0 ? Math.PI : 0; const w = new THREE.Group(); w.add(carG); return w; } };
-        Guest = { restore() { if (carG) { carG.remove(carRoot); carG.remove(gearGroup); turntable.add(carRoot); turntable.add(gearGroup); } renderer.setPixelRatio(pr); renderer.shadowMap.enabled = sh; renderer.shadowMap.type = st; renderer.toneMappingExposure = exp; }, view: null };
-        Guest.view = make(kit); return Guest.view;
-      },
-      stop() { if (!Guest) return; const g = Guest; Guest = null; try { if (g.view) g.view.dispose(); } finally { g.restore(); } }
-    };
-
     const api = {
-      stage, hasCar: () => !!carRoot,
+      hasCar: () => !!carRoot,
       onTap: null,
       mount(el2) { host = el2; el2.insertBefore(renderer.domElement, el2.firstChild); resize(); },
       setCar(car) { glbWheels = null; setRoot(buildCar(car)); rebuildGear(); },

@@ -475,9 +475,9 @@
    "title_zh": "洗紅色超跑",
    "emo": "🏎️",
    "theme": "daily_life",
-   "video_url": "theater/ep_car_001.mp4",
-   "poster": "theater/ep_car_001.jpg",
-   "duration": 63.57,
+   "video_url": "theater/ep_car_001_v2.mp4",
+   "poster": "theater/ep_car_001_v2.jpg",
+   "duration": 63.58,
    "lesson_start": 31.79,
    "target_words": [
     {
@@ -709,7 +709,12 @@
        "say_zh": true,
        "start": 33.7,
        "end": 34.96,
-       "word_starts": []
+       "word_starts": [
+        33.7,
+        33.99,
+        34.22,
+        34.57
+       ]
       }
      ],
      "lesson": true,
@@ -737,7 +742,9 @@
        "say_zh": true,
        "start": 36.85,
        "end": 37.45,
-       "word_starts": []
+       "word_starts": [
+        36.85
+       ]
       },
       {
        "speaker": "teacher",
@@ -779,7 +786,9 @@
        "say_zh": true,
        "start": 41.83,
        "end": 42.55,
-       "word_starts": []
+       "word_starts": [
+        41.83
+       ]
       },
       {
        "speaker": "teacher",
@@ -821,7 +830,9 @@
        "say_zh": true,
        "start": 46.99,
        "end": 47.74,
-       "word_starts": []
+       "word_starts": [
+        46.99
+       ]
       },
       {
        "speaker": "teacher",
@@ -867,7 +878,13 @@
        "say_zh": true,
        "start": 52.88,
        "end": 54.95,
-       "word_starts": []
+       "word_starts": [
+        52.88,
+        53.17,
+        53.54,
+        53.92,
+        54.2
+       ]
       },
       {
        "speaker": "teacher",
