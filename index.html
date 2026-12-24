@@ -261,6 +261,12 @@ input[type=file]{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:
 .th-tile small{display:block;font-size:12px;color:var(--muted);padding:2px 10px 10px}
 .th-stage{position:relative;border-radius:20px;overflow:hidden;background:#000;aspect-ratio:16/9;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .th-stage video{display:block;width:100%;height:100%;object-fit:cover}
+.th-live{position:absolute;inset:0;background:#241a3d}.th-live canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+.gen-btn{grid-column:1/-1;min-height:62px;font-size:18px}
+.gen-load{min-height:320px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-size:20px}
+.gen-wand{font-size:72px;animation:genWand 1s infinite alternate ease-in-out}@keyframes genWand{from{transform:rotate(-25deg)}to{transform:rotate(20deg)}}
+.gen-pics{display:flex;gap:18px;font-size:46px;align-items:center}.gen-pics img,.th-bub img,.th-words .choice img{width:52px;height:52px;object-fit:cover;border-radius:12px}.th-bub img{width:38px;height:38px;border-radius:50%}
+.gen-flat{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-around;font-size:64px;background:linear-gradient(#3b2a6b,#7b3f72)}.gen-flat div{text-align:center}.gen-flat b{display:block;font-size:22px;color:#fff}.gen-flat i{font-style:normal;font-size:84px}.gen-flat i img{width:96px;height:96px;object-fit:cover;border-radius:16px}.gen-flat .on{animation:genWand .4s infinite alternate}
 .th-cover{position:absolute;inset:0;width:100%;background:none;display:grid;place-items:center;font-size:40px}
 .th-cover i{font-style:normal;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.9);color:#14213f;padding-left:6px;box-shadow:0 6px 22px rgba(0,0,0,.45)}
 .th-cover.hide i{opacity:0}
@@ -2729,34 +2735,34 @@ Theater.tiles = function () {
     return '<button class="th-tile" data-action="th-play" data-id="' + esc(e.episode_id) + '"><span class="pic" style="background-image:url(\'' + esc(e.poster) + '\')"></span><b>' + esc(e.emo) + ' ' + esc(e.title_zh) + '</b><small>' + esc(e.title) + '<br>' + (r ? Theater.starStr(r.stars) : '🆕') + '</small></button>';
   }).join('');
 };
-Theater.home = function () { if (!Theater.eps) return; $('thHome').innerHTML = Theater.tiles(); $('theater').classList.remove('hidden'); };
+Theater.home = function () { if (!Theater.eps) return; $('thHome').innerHTML = Theater.tiles() + '<button class="big-btn gold gen-btn" data-action="gen-menu">✨ 選主題，自己變一集！</button>'; $('theater').classList.remove('hidden'); };
 Theater.play = function (id, lesson) { // lesson：直接從後面的教學開始
-  var ep = (Theater.eps || []).filter(function (e) { return e.episode_id === id; })[0]; if (!ep) return;
+  var ep = typeof id === 'object' ? id : (Theater.eps || []).filter(function (e) { return e.episode_id === id; })[0]; if (!ep) return;
   Pron.stopAudio();
   G = { kind: 'theater', ep: ep, asked: {}, tries: {}, got: {}, state: 'play', line: null, word: -1, slow: false };
-  openModal(ep.emo + ' ' + ep.title, '<div class="game-area" id="ga"><div class="th-stage"><video id="thV" playsinline webkit-playsinline preload="auto" poster="' + esc(ep.poster) + '" src="' + esc(ep.video_url) + '"></video>' +
+  openModal(ep.emo + ' ' + ep.title, '<div class="game-area" id="ga"><div class="th-stage">' + (ep.live ? '<div class="th-live" id="thLive"></div>' : '<video id="thV" playsinline webkit-playsinline preload="auto" poster="' + esc(ep.poster) + '" src="' + esc(ep.video_url) + '"></video>') +
     '<button class="th-cover" id="thCover" data-action="th-toggle" aria-label="播放或暫停"><i>▶</i></button><span id="thBub"></span></div>' +
     '<div class="th-sub" id="thSub"><div class="th-en" id="thEn"></div><div class="th-zh" id="thZh"></div></div>' +
     '<div class="th-ctl"><button id="thPlay" data-action="th-toggle" aria-label="播放或暫停">⏸️</button><button id="thSlow" data-action="th-slow" aria-label="慢速">🐌</button><button class="th-mic" id="thMic" data-action="th-mic" aria-label="輪到我說">🎤</button></div></div>');
-  var my = ++Theater.seq, v = $('thV');
+  var my = ++Theater.seq, v = G.v = ep.live ? new LiveShow(ep, $('thLive')) : $('thV'), last = performance.now(); if (ep.live) Theater.gen = ep;
   if (lesson && ep.lesson_start) { ep.scenes.forEach(function (s, i) { if (s.end <= ep.lesson_start) G.asked[i] = 1; });
-    var jump = function () { try { v.currentTime = ep.lesson_start + 0.02; } catch (e) {} }; if (v.readyState >= 1) jump(); else v.addEventListener('loadedmetadata', jump, { once: true }); }
-  modalCleanup = function () { Theater.seq++; cancelAnimationFrame(Theater.raf); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} };
+    var jump = function () { try { v.currentTime = ep.lesson_start + 0.02; } catch (e) {} }; if (ep.live || v.readyState >= 1) jump(); else v.addEventListener('loadedmetadata', jump, { once: true }); }
+  modalCleanup = function () { Theater.seq++; cancelAnimationFrame(Theater.raf); if (ep.live) return v.destroy(); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} };
   v.addEventListener('ended', function () { if (my === Theater.seq) Theater.end(); });
   v.addEventListener('error', function () { if (my !== Theater.seq) return; diag('🎬 影片錯誤：' + (v.error && v.error.code)); toast('📶 影片載入失敗，請檢查網路後再試一次'); });
   ['play', 'pause'].forEach(function (n) { v.addEventListener(n, function () { if (my === Theater.seq) Theater.ui(); }); });
-  (function loop() { if (my !== Theater.seq) return; Theater.tick(v); Theater.raf = requestAnimationFrame(loop); })();
+  (function loop() { if (my !== Theater.seq) return; if (ep.live) { var now = performance.now(); v.tick(Math.min(0.1, (now - last) / 1000)); last = now; if (my !== Theater.seq) return; } Theater.tick(v); Theater.raf = requestAnimationFrame(loop); })();
   Theater.resume();
 };
 Theater.resume = function () {
-  var v = $('thV'); if (!v || G.kind !== 'theater') return;
+  var v = G.v; if (!v || G.kind !== 'theater') return;
   clearTimeout(G.bubT); Pron.stopAudio(); setPlaybackSession();
   G.state = 'play'; v.defaultPlaybackRate = v.playbackRate = G.slow ? 0.75 : 1;
   var p = v.play(); if (p && p.catch) p.catch(function () { Theater.ui(); }); // 被瀏覽器擋下 → 畫面留著大播放鍵
   Theater.ui();
 };
 Theater.ui = function () {
-  var v = $('thV'); if (!v) return; var ask = G.state === 'ask';
+  var v = G.v; if (!v) return; var ask = G.state === 'ask';
   $('thPlay').textContent = v.paused ? '▶️' : '⏸️';
   $('thCover').classList.toggle('hide', !v.paused || ask);
   $('thMic').classList.toggle('now', ask); $('thSub').classList.toggle('ask', ask);
@@ -2783,24 +2789,24 @@ Theater.tick = function (v) {
 };
 Theater.bubble = function (i) {
   var w = G.ep.target_words[i]; if (!w) return;
-  $('thBub').innerHTML = '<button class="th-bub' + (G.got[i] ? ' got' : '') + '" data-action="th-bub" data-i="' + i + '" aria-label="' + esc(w.en) + '">' + w.emo + '<small>' + esc(w.en) + '</small></button>';
+  $('thBub').innerHTML = '<button class="th-bub' + (G.got[i] ? ' got' : '') + '" data-action="th-bub" data-i="' + i + '" aria-label="' + esc(w.en) + '">' + vis(w) + (w.img || w.emo !== '🔤' ? '<small>' + esc(w.en) + '</small>' : '') + '</button>';
 };
 // 聽單字：先停影片，唸完自動繼續（輪到孩子說的時候就留在原地）
 Theater.sayWord = function (t) {
-  var v = $('thV'); if (!v || !t) return;
+  var v = G.v; if (!v || !t) return;
   var go = G.state === 'play' && (!v.paused || G.bubT); v.pause(); speak(t); clearTimeout(G.bubT); G.bubT = 0;
   if (go) { var my = Theater.seq; G.bubT = setTimeout(function () { G.bubT = 0; if (my === Theater.seq && G.state === 'play') Theater.resume(); }, 1700); }
 };
 Theater.ask = function (i) {
-  var sc = G.ep.scenes[i]; G.asked[i] = 1; G.askI = i; G.state = 'ask'; $('thV').pause();
+  var sc = G.ep.scenes[i]; G.asked[i] = 1; G.askI = i; G.state = 'ask'; G.v.pause();
   G.line = null; Theater.text(sc.asr_target_phrase, sc.asr_target_zh); Theater.ui(); sparkle();
 };
 Theater.toggle = function () {
-  var v = $('thV'); if (!v) return;
+  var v = G.v; if (!v) return;
   if (v.paused) Theater.resume(); else v.pause(); // 輪到孩子說時按播放 = 直接往下看，不勉強開口
 };
 Theater.mic = function () {
-  var v = $('thV'); if (!v) return; clearTimeout(G.bubT); G.bubT = 0; v.pause();
+  var v = G.v; if (!v) return; clearTimeout(G.bubT); G.bubT = 0; v.pause();
   if (G.state !== 'ask') { // 影片中途按麥克風：練最近的一句
     var t = v.currentTime, i = -1; G.ep.scenes.forEach(function (s, k) { if (s.interactive_pause && (i < 0 || s.start <= t)) i = k; });
     if (i < 0) return; Theater.ask(i);
@@ -2822,7 +2828,7 @@ Theater.result = function (i, score) {
     Pron.stat('<span style="font-size:46px">🤗</span>'); speak("Nice try! Let's say it together!");
     setTimeout(function () {
       if (my !== Theater.seq) return; Pron.close();
-      var ls = G.ep.scenes[i].lines, ln = ls[ls.length - 1]; G.asked[i] = 0; G.line = null; $('thV').currentTime = Math.max(0, ln.start - 0.15); Theater.resume();
+      var ls = G.ep.scenes[i].lines, ln = ls[ls.length - 1]; G.asked[i] = 0; G.line = null; G.v.currentTime = Math.max(0, ln.start - 0.15); Theater.resume();
     }, 3000);
   }
 };
@@ -2832,21 +2838,218 @@ Theater.end = function () {
   var st = Math.max(1, Math.round(asks.reduce(function (a, b) { return a + b; }, 0) / (asks.length || 1)));
   if (!S.theater) S.theater = {};
   var old = S.theater[ep.episode_id] || { stars: 0, n: 0 }; S.theater[ep.episode_id] = { stars: Math.max(old.stars, st), n: old.n + 1, at: Date.now() };
-  var next = Theater.eps[(Theater.eps.indexOf(ep) + 1) % Theater.eps.length];
+  var next = ep.live ? null : Theater.eps[(Theater.eps.indexOf(ep) + 1) % Theater.eps.length];
   if (modalCleanup) { modalCleanup(); modalCleanup = null; }
   $('ga').innerHTML = '<div class="th-stars">' + Theater.starStr(st) + '</div><div class="th-words">' + ep.target_words.map(function (w) {
-    return '<button class="choice" data-action="say" data-text="' + esc(w.en) + '">' + w.emo + '<small>' + esc(w.en) + '</small><small style="font-weight:600;color:var(--muted)">' + esc(w.zh) + '</small></button>'; }).join('') + '</div>' +
+    return '<button class="choice" data-action="say" data-text="' + esc(w.en) + '">' + vis(w) + '<small>' + esc(w.en) + '</small><small style="font-weight:600;color:var(--muted)">' + esc(w.zh) + '</small></button>'; }).join('') + '</div>' +
     '<button class="big-btn gold" style="min-height:64px;font-size:18px" data-action="th-memory" data-id="' + esc(ep.episode_id) + '">🃏 用這些單字玩翻翻樂</button>' +
-    '<div class="row"><button class="big-btn" data-action="th-play" data-id="' + esc(ep.episode_id) + '">🔁 再看一次</button>' + (ep.lesson_start ? '<button class="big-btn" data-action="th-lesson" data-id="' + esc(ep.episode_id) + '">👩‍🏫 再學一次</button>' : '') + '<button class="big-btn green" data-action="th-play" data-id="' + esc(next.episode_id) + '">🎬 下一部 ' + next.emo + '</button></div>' +
+    (ep.live ? '<button class="big-btn green" style="min-height:64px;font-size:18px" data-action="gen-go" data-id="' + esc(ep.theme_id) + '">✨ 再變一集新的</button><div class="row"><button class="big-btn" data-action="gen-again">🔁 再看一次</button><button class="big-btn" data-action="gen-lesson">👩‍🏫 再學一次</button><button class="big-btn" data-action="gen-menu">🎨 換主題</button></div>' :
+    '<div class="row"><button class="big-btn" data-action="th-play" data-id="' + esc(ep.episode_id) + '">🔁 再看一次</button>' + (ep.lesson_start ? '<button class="big-btn" data-action="th-lesson" data-id="' + esc(ep.episode_id) + '">👩‍🏫 再學一次</button>' : '') + '<button class="big-btn green" data-action="th-play" data-id="' + esc(next.episode_id) + '">🎬 下一部 ' + next.emo + '</button></div>') +
     '<button class="big-btn" data-action="close-modal">🏠 回首頁</button>';
   addStars(10, $('ga')); cheer(); save(); Theater.home();
 };
 Theater.memory = function (id) {
   // 看過的影片單字全部放進來，至少有這一集的
   var ws = [], seen = {}, add = function (e) { e.target_words.forEach(function (w) { if (!seen[w.en]) { seen[w.en] = 1; ws.push(w); } }); };
+  if (Theater.gen && Theater.gen.episode_id === id) { add(Theater.gen); Gen.wordsOf(Gen.theme(Theater.gen.theme_id) || { words: [] }).slice(0, 12).forEach(function (w) { if (!seen[w.en] && ws.length < 6 && (w.img || (w.emo && w.emo !== '🔤'))) { seen[w.en] = 1; ws.push(w); } }); return Games.memory(ws.filter(function (w) { return w.img || w.emo !== '🔤'; }).length >= 2 ? ws : null); }
   Theater.eps.forEach(function (e) { if (e.episode_id === id) add(e); });
   Theater.eps.forEach(function (e) { if ((S.theater || {})[e.episode_id]) add(e); });
   Games.memory(ws);
+};
+
+/* ---- 8.7.1 選主題，自己變一集：單字套故事範本，在手機上即時演出 ----
+   畫面：theater/stage3d.js（共用同一個 WebGL 畫布；沒有 3D 時用簡單圖示代替）
+   配音：voice/gen-<主題>-c.*（內建主題整句預錄），其他單字用內建語音拼接，再不行才用系統語音 */
+var Gen = { last: {}, turn: 0, img: {} };
+Gen.UNC = 'music,food,clothing,clothes,bread,milk,water,juice,rice,soup,cheese,corn,candy,ice cream,money,rain,snow,hair,meat,salad,tea,coffee,sugar,salt,paper,art,soccer,basketball,baseball,tennis,breakfast,lunch,dinner,wind,weather,grass,ice,fire,sand,space,chocolate';
+Gen.PLU = 'fries,noodles,shoes,grapes,people,children,pants,gloves,glasses,chopsticks,teeth,leaves,animals,fallen leaves,flowers,seasons';
+Gen.THE = 'sun,moon,sky,sea,ocean,world,earth';
+Gen.ADJ = 'red,blue,green,yellow,purple,black,white,brown,pink,gold,happy,sad,angry,big,small,hot,cold,fast,slow,sunny,rainy,snowy,cloudy,windy,cool,warm,tired,hungry,thirsty,scared,excited,new,old,long,short,tall,beautiful,good,bad,funny';
+Gen.NOT = 'run,jump,swim,eat,sleep,sing,dance,read,play,go,stop,hello,goodbye,thank,please,sorry,love,like,want,look,see,listen,speak,talk,write,draw,walk,climb,fly,drive,ride,cook,wash,clean,open,close,give,make,do,help,learn,count,find,visit,many,first,last,favorite,different,same,travel,today,morning,night,day,spring,summer,fall,autumn,winter,mom,dad,grandma,grandpa,home';
+Gen.kind = function (w) {
+  var en = w.en.toLowerCase(), has = function (l) { return (',' + l + ',').indexOf(',' + en + ',') >= 0; };
+  if (/^(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+)$/.test(en)) return 'num';
+  if (has(Gen.ADJ)) return 'adj'; if (has(Gen.UNC)) return 'unc'; if (has(Gen.PLU)) return 'plu'; if (has(Gen.THE)) return 'the';
+  if (has(Gen.NOT) || !DICT[en]) return 'word'; // 不確定詞性（自己拍的單字）→ 用怎麼放都通順的句子
+  return 'noun';
+};
+// 三種句型：看到了／這是／你看
+Gen.say = function (w) {
+  var en = w.en.toLowerCase(), zh = w.zh || '', k = Gen.kind(w), C = en.charAt(0).toUpperCase() + en.slice(1), z = function (a) { return zh ? a : ''; };
+  var np = k === 'noun' ? article(en) + ' ' + en : k === 'the' ? 'the ' + en : en;
+  if (k === 'word') return { see: ['Wow! ' + C + '!', z('哇！' + zh + '！')], is: ['The word is ' + en + '!', z('這個字是' + zh + '！')], look: ['Look! ' + C + '!', z('你看！' + zh + '！')] };
+  if (k === 'num') return { see: ['I see number ' + en + '!', z('我看到數字' + zh + '！')], is: ['It is number ' + en + '!', z('是數字' + zh + '！')], look: ['Look! Number ' + en + '!', z('你看！數字' + zh + '！')] };
+  return { see: ['I see ' + np + '!', z('我看到' + zh + '！')], is: [(k === 'plu' ? 'They are ' : 'It is ') + np + '!', z('是' + zh + '！')], look: ['Look! ' + np.charAt(0).toUpperCase() + np.slice(1) + '!', z('你看！' + zh + '！')] };
+};
+Gen.STORY = {
+  magic: { title: 'The Magic Box', zh: '魔法箱', open: [['t', 'Welcome to the magic show!', '歡迎來看魔術表演！'], ['k', 'Wow! A magic box!', '哇！一個魔法箱！']],
+    s2: ['t', 'Abracadabra! Open the box!', '阿布拉卡達布拉！打開箱子！'], s4: ['k', 'My turn! Abracadabra!', '換我！阿布拉卡達布拉！'] },
+  car: { title: 'The Surprise Car', zh: '驚喜超跑', open: [['k', 'Beep beep! My super car is here!', '叭叭！我的超跑來了！'], ['t', 'Wow! What is in the car?', '哇！車子裡有什麼呢？']],
+    s2: ['t', 'Three, two, one, open!', '三、二、一，打開！'], s4: ['k', 'My turn! Three, two, one, go!', '換我！三、二、一，衝！'] }
+};
+Gen.FIXED = { again: ['t', 'One more time! What is it?', '再來一次！這是什麼呢？'], bye: ['t', "Great job! Let's learn together!", '做得好！我們一起來學！'], time: ['t', "It's learning time!", '學習時間到囉！'], withme: ['t', 'Say it with me!', '跟我一起說！'], end: ['t', 'You did it! See you next time!', '你做到了！下次見！'] };
+Gen.SENT = { world: { 'How many languages can you speak?': '你會說幾種語言？' } };
+Gen.theme = function (id) { return BUILTIN_THEMES.concat(S.customThemes || []).filter(function (t) { return t.id === id; })[0]; };
+Gen.wordsOf = function (t) { var seen = {}; return (t.words || []).filter(function (w) { var k = w && w.en && w.en.toLowerCase(); if (!k || k.length > 24 || seen[k]) return false; seen[k] = 1; return true; }); };
+// 挑 3 個字：先挑這個主題還沒演過的；有圖的優先
+Gen.pick = function (t) {
+  var used = Gen.last[t.id] || [], ws = Gen.wordsOf(t), fresh = shuffle(ws.filter(function (w) { return used.indexOf(w.en) < 0; }));
+  if (fresh.length < 3) { used = []; fresh = fresh.concat(shuffle(ws.filter(function (w) { return fresh.indexOf(w) < 0; }))); }
+  var pic = function (w) { return w.img || (w.emo && w.emo !== '🔤') ? 0 : 1; };
+  var out = fresh.map(function (w, i) { return [pic(w), i, w]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).slice(0, 3).map(function (x) { return x[2]; });
+  Gen.last[t.id] = used.concat(out.map(function (w) { return w.en; }));
+  return out;
+};
+Gen.sentence = function (t, ws) {
+  var ok = (t.sentences || []).filter(function (s) { var n = Pron.words(s).length; return n >= 3 && n <= 8; });
+  if (!ok.length) return null;
+  var hit = ok.filter(function (s) { return ws.some(function (w) { return Pron.words(s).join(' ').indexOf(w.en.toLowerCase()) >= 0; }); }), s = shuffle(hit.length ? hit : ok)[0];
+  return [s, (Gen.SENT[t.id] || {})[s] || ''];
+};
+Gen.build = function (t, ws, kind) {
+  var st = Gen.STORY[kind], F = Gen.FIXED, L = function (a, o) { return Object.assign({ speaker: a[0] === 't' ? 'teacher' : 'kid', text_en: a[1], text_zh: a[2] || '' }, o || {}); };
+  var say = ws.map(Gen.say), sc = [], n = ws.length, w2 = 1 % n, w3 = 2 % n;
+  sc.push({ kind: 'open', lead: 1.2, lines: st.open.map(function (a) { return L(a); }), tail: 0.4 });
+  sc.push({ kind: 'pop', w: 0, lead: 0.4, lines: [L(st.s2), L(['k'].concat(say[0].see), { wait: 1.1, pop: 1, word: 0 })], tail: 0.6 });
+  sc.push({ kind: 'pop', w: w2, lead: 0.4, lines: [L(F.again), L(['t'].concat(say[w2].is), { wait: 1.1, pop: 1, word: w2 })], ask: say[w2].is, tail: 1.3 });
+  if (n > 2) sc.push({ kind: 'pop', w: w3, lead: 0.4, lines: [L(st.s4), L(['k'].concat(say[w3].look), { wait: 1.1, pop: 1, word: w3 })], ask: say[w3].look, tail: 1.3 });
+  sc.push({ kind: 'bye', lead: 0.3, lines: [L(F.bye)], tail: 1 });
+  sc.push({ kind: 'intro', lesson: true, lead: 0.6, lines: [L(F.time), L(F.withme)], tail: 0.3, board: 'ABC' });
+  ws.forEach(function (w, i) {
+    var C = w.en.charAt(0).toUpperCase() + w.en.slice(1), a = ['t', C + '!', w.zh];
+    var lines = [L(a)]; if (w.zh) lines.push(L(a, { say_zh: true })); lines.push(L(['t', C + '.', w.zh], { slow: true }));
+    sc.push({ kind: 'word', lesson: true, w: i, board: C, lead: 0.5, lines: lines, ask: [w.en, w.zh || ''], tail: 0.9 });
+  });
+  var s = Gen.sentence(t, ws) || say[0].see;
+  sc.push({ kind: 'word', lesson: true, w: 0, board: s[0], lead: 0.5, lines: [L(['t'].concat(s)), L(['t'].concat(s), { slow: true, wait: 0.2 })], ask: s, tail: 0.9 });
+  sc.push({ kind: 'end', lesson: true, board: '★ ★ ★', lead: 0.5, lines: [L(F.end)], tail: 1.8 });
+  return { episode_id: 'gen_' + t.id, live: true, kind: kind, theme_id: t.id, title: st.title, title_zh: st.zh, emo: t.emo || '✨', target_words: ws.map(function (w) { return { en: w.en, zh: w.zh || '', emo: w.emo && w.emo !== '🔤' ? w.emo : '🔤', img: w.img }; }), scenes: sc };
+};
+// 每一句用哪段聲音：預錄整句 → 內建語音拼接 → 系統語音（長度用估的）
+Gen.key = function (ln) { return (ln.say_zh ? 'zzc ' : ln.slow ? 'zzw ' : ln.speaker === 'kid' ? 'zzl ' : 'zzs ') + vkey(ln.text_en); };
+Gen.voice = function (ln) {
+  var m = VPack.map, k = Gen.key(ln), rate = ln.speaker === 'kid' ? 1.14 : 1, plan = null;
+  if (m[k]) return { plan: [m[k]], rate: 1, dur: m[k][1] };
+  if (ln.say_zh) return null;
+  if (ln.slow) { rate = 0.8; if (m['zzs ' + vkey(ln.text_en)]) plan = [m['zzs ' + vkey(ln.text_en)]]; }
+  if (!plan) { plan = vplan(ln.text_en); if (VPack.lastMiss) plan = null; }
+  if (!plan) return { plan: null, rate: rate, dur: 0.7 + Pron.words(ln.text_en).length * (ln.slow ? 0.6 : 0.42) };
+  return { plan: plan, rate: rate, dur: plan.reduce(function (a, c) { return a + c[1] / rate + 0.04; }, 0) };
+};
+Gen.time = function (ep) {
+  var t = 0;
+  ep.scenes.forEach(function (sc, i) {
+    sc.scene_id = i + 1; sc.start = t; t += sc.lead;
+    sc.lines = sc.lines.filter(function (ln) { ln.v = Gen.voice(ln); return !!ln.v; }); // 沒有中文配音就跳過那一句，字幕還是有中文
+    sc.lines.forEach(function (ln) {
+      if (ln.pop) sc.pop_at = t + 0.15; t += ln.wait || 0; ln.start = t; ln.end = t + ln.v.dur;
+      var ws = ln.text_en.split(' '), sum = 0, c = 0, wt = ws.map(function (w) { var x = w.length + 1.5 + (/[,.!?]$/.test(w) ? 1.5 : 0); sum += x; return x; });
+      ln.word_starts = ln.say_zh ? [] : wt.map(function (x) { var s = t + ln.v.dur * c / sum; c += x; return s; });
+      t = ln.end + 0.4;
+    });
+    if (sc.ask) { sc.interactive_pause = true; sc.pause_at = t; sc.asr_target_phrase = sc.ask[0]; sc.asr_target_zh = sc.ask[1]; t += 0.5; }
+    t += sc.tail; sc.end = t; if (sc.lesson && !ep.lesson_start) ep.lesson_start = sc.start;
+  });
+  ep.duration = t; return ep;
+};
+Gen.pack = function (name) { // 每個主題的配音包只在用到時下載一次
+  Gen.packs = Gen.packs || {};
+  if (!Gen.packs[name]) Gen.packs[name] = loadPackFile('gen-' + name).catch(function (e) { delete Gen.packs[name]; diag('🎬 配音包 ' + name + ' 載入失敗：' + ((e && e.message) || e)); });
+  return Gen.packs[name];
+};
+Gen.menu = function () {
+  Pron.stopAudio(); G = { kind: 'genmenu' };
+  var all = BUILTIN_THEMES.concat(S.customThemes || []).filter(function (t) { return Gen.wordsOf(t).length >= 2; });
+  openModal('✨ 選主題，變出動畫', '<div class="game-area" id="ga"><div class="two">' + all.map(function (t) {
+    return '<button class="tile" data-action="gen-go" data-id="' + esc(t.id) + '"><span class="emo">' + esc(t.emo || '📘') + '</span><div><b>' + esc(t.name) + '</b><small>' + Gen.wordsOf(t).slice(0, 4).map(function (w) { return esc(w.en); }).join(' · ') + '…</small>' + (t.custom ? '<br><span class="tag cyan">自訂</span>' : '') + '</div></button>';
+  }).join('') + '<button class="tile" data-action="open-ocr"><span class="emo">📖➕</span><div><b>拍課本加新主題</b><small>匯入後就能變成動畫</small></div></button></div></div>');
+};
+Gen.go = function (id) {
+  var t = Gen.theme(id); if (!t) return;
+  var ws = Gen.pick(t); if (ws.length < 2) return toast('這個主題至少要有 2 個單字');
+  Pron.stopAudio(); G = { kind: 'genload' };
+  openModal('✨ ' + t.name, '<div class="game-area" id="ga"><div class="gen-load"><span class="gen-wand">🪄</span><div class="gen-pics">' + ws.map(function (w) { return '<span>' + vis(w, true) + '</span>'; }).join('') + '</div><b>故事變變變…</b></div></div>');
+  var my = ++Theater.seq; modalCleanup = function () { Theater.seq++; };
+  sparkle();
+  var builtin = BUILTIN_THEMES.indexOf(t) >= 0, wait = function (p, ms) { return Promise.race([p, new Promise(function (r) { setTimeout(r, ms); })]); };
+  var base = (VPack.loading || Promise.resolve()).then(function () {
+    if (VPack.state !== 'ready') return; // 沒有語音包：改用系統語音
+    return Promise.all([Gen.pack('base'), builtin ? Gen.pack(t.id) : loadPack2()]);
+  });
+  Promise.all([wait(base, 20000), wait(Theater.stage(), 12000), new Promise(function (r) { setTimeout(r, 1200); })]).then(function () {
+    if (my !== Theater.seq) return;
+    var kind = App._3d && !App._3d.hasCar() ? 'magic' : (Gen.turn++ % 2 ? 'car' : 'magic');
+    Theater.play(Gen.time(Gen.build(t, ws, kind)));
+  });
+};
+Theater.stage = function () {
+  if (Theater.mod || !App._3d || !App._3d.stage) return Promise.resolve();
+  return import('./theater/stage3d.js').then(function (m) { Theater.mod = m; }, function (e) { diag('🎬 3D 舞台載入失敗，改用簡單畫面：' + ((e && e.message) || e)); });
+};
+/* 即時演出的「播放器」：跟 <video> 一樣有 currentTime / paused / play / pause，播放器其他程式共用 */
+function LiveShow(ep, host) {
+  var me = this; this.ep = ep; this.t = 0; this.paused = true; this.playbackRate = 1; this.seeking = false; this.duration = ep.duration; this.ls = {}; this.cur = null; this.srcs = []; this.dead = false; this.fxAt = 0;
+  this.lines = []; ep.scenes.forEach(function (s) { s.lines.forEach(function (l) { me.lines.push(l); }); });
+  this.view = null;
+  if (Theater.mod && App._3d && App._3d.stage) { try { this.view = App._3d.stage.start(host, function (kit) { return Theater.mod.createStage(kit, ep); }); } catch (e) { diag('🎬 3D 舞台失敗：' + (e && e.message)); try { App._3d.stage.stop(); } catch (e2) {} } }
+  if (!this.view) host.innerHTML = '<div class="gen-flat"><span id="gfT">👩‍🏫</span><div><b id="gfB"></b><i id="gfP"></i></div><span id="gfK">👦</span></div>';
+  this.host = host; this.warm(0);
+}
+LiveShow.prototype = {
+  get currentTime() { return this.t; },
+  set currentTime(x) { this.hush(); this.t = Math.max(0, Math.min(this.duration, x)); this.fxAt = this.t; this.warm(this.t); },
+  addEventListener: function (n, f) { (this.ls[n] = this.ls[n] || []).push(f); },
+  fire: function (n) { (this.ls[n] || []).forEach(function (f) { f(); }); },
+  hush: function () { this.srcs.forEach(function (s) { try { s.stop(); } catch (e) {} }); this.srcs = []; if (this.cur && !this.cur.v.plan) Pron.stopAudio(); this.cur = null; this.clip = null; },
+  play: function () { if (this.dead) return Promise.resolve(); if (this.t >= this.duration) this.currentTime = 0; this.paused = false; var c = ac(); try { if (c && c.state !== 'running' && c.resume) c.resume(); } catch (e) {} this.fire('play'); return Promise.resolve(); },
+  pause: function () { if (this.paused) return; this.paused = true; this.hush(); this.fire('pause'); },
+  // 先把接下來幾句的聲音解壓好，演出時才不會卡
+  warm: function (t) { this.lines.filter(function (l) { return l.end > t; }).slice(0, 4).forEach(function (l) { (l.v.plan || []).forEach(function (c) { vchunk(c[2]).catch(function () {}); }); }); },
+  start: function (l) {
+    var off = Math.max(0, this.t - l.start), me = this, ctx = ac(), sp = this.playbackRate;
+    this.cur = l; this.warm(this.t);
+    if (!l.v.plan) { if (off < 0.3) { if (l.slow) speakSlow(l.text_en); else speak(l.text_en); } return true; }
+    var bufs = l.v.plan.map(function (c) { return VPack.chunks[c[2]].buf; });
+    if (!ctx || bufs.some(function (b) { return !b; })) { this.cur = null; this.stall = (this.stall || 0) + 1; return this.stall > 240; } // 還在解壓：停在這裡等（最多約 4 秒）
+    this.stall = 0; var rate = l.v.rate * sp, at = ctx.currentTime + 0.02; this.clip = [];
+    l.v.plan.forEach(function (c, i) {
+      var d = c[1] / l.v.rate; if (off >= d) { off -= d + 0.04; return; } if (off < 0) off = 0;
+      VPack.chunks[c[2]].used = ++VPack.tick;
+      var s = ctx.createBufferSource(); s.buffer = bufs[i]; s.playbackRate.value = rate; s.connect(ctx.destination); s.start(at, c[0] + off * l.v.rate, c[1] - off * l.v.rate); me.srcs.push(s);
+      me.clip.push([at, bufs[i], c[0] + off * l.v.rate, rate, (d - off) / sp]); at += (d - off) / sp + 0.04 / sp; off = 0;
+    });
+    return true;
+  },
+  // 嘴巴張多大：直接看正在播的聲音
+  level: function () {
+    var c = ac(); if (this.paused || !this.cur) return 0; if (!this.clip) return 0.35 + 0.35 * Math.abs(Math.sin(this.t * 11));
+    var n = c.currentTime, k = this.clip.filter(function (x) { return n >= x[0] && n < x[0] + x[4]; })[0]; if (!k) return 0;
+    var d = k[1].getChannelData(0), i = Math.floor((k[2] + (n - k[0]) * k[3]) * k[1].sampleRate), s = 0, m = 0; for (var j = i; j < i + 900 && j < d.length; j += 3) { s += d[j] * d[j]; m++; }
+    return m ? Math.min(1, Math.sqrt(s / m) * 6) : 0;
+  },
+  tick: function (dt) {
+    if (this.dead) return;
+    if (!this.paused) {
+      var l = null, t = this.t; this.lines.some(function (x) { if (t >= x.start && t < x.end) { l = x; return true; } });
+      var go = true; if (l && l !== this.cur) { this.srcs = []; this.clip = null; go = this.start(l); } else if (!l && this.cur) { this.cur = null; this.clip = null; }
+      if (go) this.t = Math.min(this.duration, this.t + dt * this.playbackRate);
+      var me = this; this.ep.scenes.forEach(function (s) {
+        var hit = function (x) { return x != null && me.fxAt <= x && me.t > x; };
+        if (hit(s.pop_at)) { pop(); sparkle(); } if (s.kind === 'word' && hit(s.start + 0.1)) pop(); if (s.ask && hit(s.pause_at + 0.1)) sparkle(); if ((s.kind === 'bye' || s.kind === 'end') && hit(s.start + 0.05)) cheer();
+        if (s.kind === 'open' && me.ep.kind === 'car' && hit(s.start + 0.05)) roar();
+      }); this.fxAt = this.t;
+      if (this.t >= this.duration) { this.paused = true; this.fire('ended'); return; }
+    }
+    var who = this.cur ? this.cur.speaker : '', lv = this.level(); this.talk = (this.talk || 0) * 0.45 + lv * 0.55;
+    if (this.view) this.view.draw(this.t, who, this.talk); else this.flat(who);
+  },
+  flat: function (who) {
+    var t = this.t, s = this.ep.scenes.filter(function (x) { return t < x.end; })[0]; if (!s || !$('gfP')) return;
+    var w = s.w != null && (s.lesson || t >= s.pop_at) ? this.ep.target_words[s.w] : null, h = w ? vis(w, true) : s.lesson ? '🎓' : this.ep.kind === 'car' ? '🏎️' : '🎁', b = s.board || '';
+    if (this.fh !== h + b) { this.fh = h + b; $('gfP').innerHTML = h; $('gfB').textContent = b; }
+    $('gfT').className = who === 'teacher' ? 'on' : ''; $('gfK').className = who === 'kid' ? 'on' : ''; $('gfK').style.visibility = s.lesson ? 'hidden' : '';
+  },
+  destroy: function () { if (this.dead) return; this.pause(); this.dead = true; this.hush(); if (this.view) { this.view = null; App._3d.stage.stop(); App._3d.mount($('stageHome')); } }
 };
 
 function gameEnd(msg, stars, big, again) {
@@ -3563,6 +3766,7 @@ function showScenePreview(t, fresh) {
         '<br><small style="color:var(--muted)">⭐⭐ ' + esc(r.qa) + ' → ' + esc(r.ok[1]) + '</small></div>';
     }).join('') + '</div>' +
     '<div class="row"><button class="big-btn gold" data-action="scene-play" data-id="' + esc(t.id) + '">▶️ 馬上玩</button><button class="big-btn" data-action="scene-regen" data-id="' + esc(t.id) + '">🔄 重新產生</button></div>' +
+    (Gen.wordsOf(t).length >= 2 ? '<button class="big-btn gold" data-action="gen-go" data-id="' + esc(t.id) + '">🎬 變成 3D 動畫故事</button>' : '') +
     (!Cloud.ready ? '<button class="big-btn" data-action="backup-file">💾 存一份備份檔（這個開啟方式沒有雲端存檔）</button><p class="tiny" id="bkOut"></p>' : '') +
     '<button class="big-btn" data-action="close-modal">✅ 完成</button>');
 }
@@ -3882,8 +4086,12 @@ var ACTIONS = {
   'hw-skip': function () { G.round++; Games.writeRound(); },
   'th-play': function (el) { Theater.play(el.getAttribute('data-id')); },
   'th-lesson': function (el) { Theater.play(el.getAttribute('data-id'), true); },
+  'gen-menu': function () { Gen.menu(); },
+  'gen-go': function (el) { Gen.go(el.getAttribute('data-id')); },
+  'gen-again': function () { if (Theater.gen) Theater.play(Theater.gen); },
+  'gen-lesson': function () { if (Theater.gen) Theater.play(Theater.gen, true); },
   'th-toggle': function () { Theater.toggle(); },
-  'th-slow': function () { var v = $('thV'); if (!v) return; G.slow = !G.slow; v.defaultPlaybackRate = v.playbackRate = G.slow ? 0.75 : 1; click(); Theater.ui(); },
+  'th-slow': function () { var v = G.v; if (!v) return; G.slow = !G.slow; v.defaultPlaybackRate = v.playbackRate = G.slow ? 0.75 : 1; click(); Theater.ui(); },
   'th-mic': function () { Theater.mic(); },
   'th-word': function (el) { Theater.sayWord(el.getAttribute('data-text')); },
   'th-bub': function (el) { var i = +el.getAttribute('data-i'); G.got[i] = 1; el.classList.add('got'); pop(); Theater.sayWord(G.ep.target_words[i].en); },
@@ -4780,7 +4988,7 @@ H4sICCvOEmsCA29jci13b3Jkcy50eHQAXZ0JeurKkoS3wtYkJEAHTU8lgfHqO/+ILOHbX/czHF8bg1SV
     const el = renderer.domElement;
     el.addEventListener('pointerdown', (e) => { dragging = true; sx = e.clientX; moved = 0; vel = 0; lastInteract = performance.now(); });
     window.addEventListener('pointermove', (e) => { if (!dragging) return; const dx = e.clientX - sx; sx = e.clientX; moved += Math.abs(dx); rotY += dx * 0.012; vel = dx * 0.012; lastInteract = performance.now(); });
-    window.addEventListener('pointerup', () => { if (dragging && moved < 6 && api.onTap && !Race.isOn()) api.onTap(); dragging = false; });
+    window.addEventListener('pointerup', () => { if (dragging && moved < 6 && api.onTap && !Race.isOn() && !Guest) api.onTap(); dragging = false; });
     window.addEventListener('pointercancel', () => { dragging = false; });
 
     let last = performance.now();
@@ -4789,6 +4997,7 @@ H4sICCvOEmsCA29jci13b3Jkcy50eHQAXZ0JeurKkoS3wtYkJEAHTU8lgfHqO/+ILOHbX/czHF8bg1SV
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       if (document.hidden || !host || !host.isConnected) return;
       if (Race.isOn()) { Race.frame(dt, now); return; }
+      if (Guest) return; // 魔法劇場正在用這個畫布，由它自己畫
       const isHome = host.id === 'stageHome';
       if (isHome && App.inView && !App.inView('stageHome')) return;
       if (!dragging) { if (Math.abs(vel) > 0.0005) { rotY += vel; vel *= 0.93; } else if (now - lastInteract > 2500) rotY += dt * 0.35; }
@@ -5392,10 +5601,28 @@ H4sICCvOEmsCA29jci13b3Jkcy50eHQAXZ0JeurKkoS3wtYkJEAHTU8lgfHqO/+ILOHbX/czHF8bg1SV
         if (now - R.lastHud > 100) { R.lastHud = now; if (!P.fin) $('rvTime').textContent = fmtT(R.t); drawMap(); $('rvList').innerHTML = hudList(); o.sfx.engineSet(Math.min(1, P.v / VNITRO)); }
         renderer.render(rs, rcam);
       }
-      return { start, stop, frame, isOn: () => !!R, dbg: () => ({ R, rs, rcam, sample, LEN }) };
+      return { start, stop, frame, frontSign: frontSignOf, isOn: () => !!R, dbg: () => ({ R, rs, rcam, sample, LEN }) };
     })();
 
+    // 魔法劇場借用同一個 WebGL 畫布（iPhone 不能開太多個），也可以借玩家的車
+    let Guest = null;
+    const stage = {
+      start(el2, make) {
+        if (Race.isOn()) throw new Error('race is on');
+        const pr = renderer.getPixelRatio(), sh = renderer.shadowMap.enabled, st = renderer.shadowMap.type, exp = renderer.toneMappingExposure; let carG = null;
+        host = el2; el2.insertBefore(renderer.domElement, el2.firstChild); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+        const kit = { THREE, renderer, env: scene.environment, host: el2,
+          takeCar() {
+            if (!carRoot) return null; carG = new THREE.Group(); turntable.remove(carRoot); turntable.remove(gearGroup); carG.add(carRoot); carG.add(gearGroup);
+            carG.rotation.y = Race.frontSign(carRoot) < 0 ? Math.PI : 0; const w = new THREE.Group(); w.add(carG); return w; } };
+        Guest = { restore() { if (carG) { carG.remove(carRoot); carG.remove(gearGroup); turntable.add(carRoot); turntable.add(gearGroup); } renderer.setPixelRatio(pr); renderer.shadowMap.enabled = sh; renderer.shadowMap.type = st; renderer.toneMappingExposure = exp; }, view: null };
+        Guest.view = make(kit); return Guest.view;
+      },
+      stop() { if (!Guest) return; const g = Guest; Guest = null; try { if (g.view) g.view.dispose(); } finally { g.restore(); } }
+    };
+
     const api = {
+      stage, hasCar: () => !!carRoot,
       onTap: null,
       mount(el2) { host = el2; el2.insertBefore(renderer.domElement, el2.firstChild); resize(); },
       setCar(car) { glbWheels = null; setRoot(buildCar(car)); rebuildGear(); },
