@@ -8,7 +8,7 @@
    "theme": "food",
    "video_url": "theater/ep_icecream_001.mp4",
    "poster": "theater/ep_icecream_001.jpg",
-   "duration": 31.22,
+   "duration": 29.45,
    "target_words": [
     {
      "en": "ice cream",
@@ -40,36 +40,36 @@
     {
      "scene_id": 1,
      "start": 0.0,
-     "end": 7.38,
+     "end": 6.9,
      "lines": [
       {
        "speaker": "teacher",
        "text_en": "Hello! Welcome to my ice cream shop!",
        "text_zh": "哈囉！歡迎來到我的冰淇淋店！",
        "start": 1.6,
-       "end": 4.08,
+       "end": 3.99,
        "word_starts": [
         1.6,
-        2.1,
-        2.55,
-        2.83,
-        3.11,
-        3.39,
-        3.75
+        2.09,
+        2.52,
+        2.79,
+        3.06,
+        3.32,
+        3.68
        ]
       },
       {
        "speaker": "kid",
        "text_en": "Wow! I love ice cream!",
        "text_zh": "哇！我最愛冰淇淋了！",
-       "start": 4.53,
-       "end": 6.53,
+       "start": 4.44,
+       "end": 6.05,
        "word_starts": [
-        4.53,
+        4.44,
+        4.84,
         5.03,
-        5.26,
-        5.59,
-        5.93
+        5.29,
+        5.56
        ],
        "word": 0
       }
@@ -78,22 +78,22 @@
     },
     {
      "scene_id": 2,
-     "start": 7.38,
-     "end": 13.87,
+     "start": 6.9,
+     "end": 12.65,
      "lines": [
       {
        "speaker": "teacher",
        "text_en": "Do you want chocolate ice cream?",
        "text_zh": "你想吃巧克力冰淇淋嗎？",
-       "start": 8.08,
-       "end": 9.73,
+       "start": 7.6,
+       "end": 9.11,
        "word_starts": [
-        8.08,
-        8.29,
-        8.51,
-        8.79,
-        9.13,
-        9.35
+        7.6,
+        7.79,
+        7.99,
+        8.24,
+        8.56,
+        8.76
        ],
        "word": 2
       },
@@ -101,15 +101,15 @@
        "speaker": "kid",
        "text_en": "Yes! One scoop of chocolate, please!",
        "text_zh": "要！請給我一球巧克力！",
-       "start": 10.18,
-       "end": 13.02,
+       "start": 9.56,
+       "end": 11.8,
        "word_starts": [
+        9.56,
+        9.93,
         10.18,
-        10.65,
-        10.97,
-        11.47,
-        11.69,
-        12.35
+        10.58,
+        10.75,
+        11.27
        ],
        "word": 1
       }
@@ -118,99 +118,99 @@
     },
     {
      "scene_id": 3,
-     "start": 13.87,
-     "end": 20.89,
+     "start": 12.65,
+     "end": 19.42,
      "lines": [
       {
        "speaker": "teacher",
        "text_en": "Now you say it!",
        "text_zh": "換你說說看！",
-       "start": 14.57,
-       "end": 15.61,
+       "start": 13.35,
+       "end": 14.26,
        "word_starts": [
-        14.57,
-        14.82,
-        15.07,
-        15.32
+        13.35,
+        13.57,
+        13.78,
+        14.0
        ]
       },
       {
        "speaker": "teacher",
        "text_en": "One scoop of chocolate, please!",
        "text_zh": "請給我一球巧克力！",
-       "start": 15.91,
-       "end": 17.74,
+       "start": 14.56,
+       "end": 16.27,
        "word_starts": [
-        15.91,
-        16.15,
-        16.55,
-        16.71,
-        17.22
+        14.56,
+        14.79,
+        15.16,
+        15.31,
+        15.79
        ]
       }
      ],
      "interactive_pause": true,
-     "pause_at": 18.19,
+     "pause_at": 16.72,
      "asr_target_phrase": "One scoop of chocolate, please!",
      "asr_target_zh": "請給我一球巧克力！",
      "reward_stars": 3
     },
     {
      "scene_id": 4,
-     "start": 20.89,
-     "end": 26.87,
+     "start": 19.42,
+     "end": 25.01,
      "lines": [
       {
        "speaker": "teacher",
        "text_en": "Here is your ice cream!",
        "text_zh": "你的冰淇淋來囉！",
-       "start": 21.59,
-       "end": 22.85,
+       "start": 20.12,
+       "end": 21.24,
        "word_starts": [
-        21.59,
-        21.77,
-        21.94,
-        22.12,
-        22.38
+        20.12,
+        20.28,
+        20.44,
+        20.59,
+        20.82
        ]
       },
       {
        "speaker": "kid",
        "text_en": "Yummy! Thank you!",
        "text_zh": "好好吃！謝謝你！",
-       "start": 24.1,
-       "end": 25.52,
+       "start": 22.49,
+       "end": 23.66,
        "word_starts": [
-        24.1,
-        24.74,
-        24.99
+        22.49,
+        23.02,
+        23.22
        ]
       }
      ],
      "interactive_pause": true,
-     "pause_at": 25.97,
+     "pause_at": 24.11,
      "asr_target_phrase": "Yummy! Thank you!",
      "asr_target_zh": "好好吃！謝謝你！",
      "reward_stars": 3
     },
     {
      "scene_id": 5,
-     "start": 26.87,
-     "end": 31.22,
+     "start": 25.01,
+     "end": 29.45,
      "lines": [
       {
        "speaker": "teacher",
        "text_en": "Great job! See you next time!",
        "text_zh": "做得好！下次見！",
-       "start": 27.17,
-       "end": 28.97,
+       "start": 25.31,
+       "end": 27.2,
        "word_starts": [
-        27.17,
-        27.4,
-        27.74,
-        27.96,
-        28.19,
-        28.56
+        25.31,
+        25.55,
+        25.91,
+        26.14,
+        26.38,
+        26.77
        ]
       }
      ],
@@ -226,7 +226,7 @@
    "theme": "daily_life",
    "video_url": "theater/ep_car_001.mp4",
    "poster": "theater/ep_car_001.jpg",
-   "duration": 33.61,
+   "duration": 32.29,
    "target_words": [
     {
      "en": "car",
@@ -258,22 +258,22 @@
     {
      "scene_id": 1,
      "start": 0.0,
-     "end": 7.0,
+     "end": 6.38,
      "lines": [
       {
        "speaker": "kid",
        "text_en": "Oh no! My red car is dirty!",
        "text_zh": "糟糕！我的紅色車車髒髒的！",
        "start": 1.6,
-       "end": 4.03,
+       "end": 3.57,
        "word_starts": [
         1.6,
-        1.85,
-        2.39,
-        2.75,
-        2.99,
-        3.24,
-        3.49
+        1.8,
+        2.24,
+        2.53,
+        2.73,
+        2.93,
+        3.13
        ],
        "word": 0
       },
@@ -281,14 +281,14 @@
        "speaker": "teacher",
        "text_en": "Let's wash the car together!",
        "text_zh": "我們一起來洗車吧！",
-       "start": 4.48,
-       "end": 6.15,
+       "start": 4.02,
+       "end": 5.53,
        "word_starts": [
+        4.02,
         4.48,
-        4.99,
-        5.26,
-        5.41,
-        5.68
+        4.73,
+        4.86,
+        5.11
        ],
        "word": 1
       }
@@ -297,34 +297,34 @@
     },
     {
      "scene_id": 2,
-     "start": 7.0,
-     "end": 12.12,
+     "start": 6.38,
+     "end": 11.22,
      "lines": [
       {
        "speaker": "kid",
        "text_en": "Wash, wash, wash the car!",
        "text_zh": "洗洗洗，洗車車！",
-       "start": 7.7,
-       "end": 9.57,
+       "start": 7.08,
+       "end": 8.62,
        "word_starts": [
-        7.7,
-        8.18,
-        8.66,
-        8.94,
-        9.09
+        7.08,
+        7.47,
+        7.87,
+        8.1,
+        8.22
        ]
       },
       {
        "speaker": "teacher",
        "text_en": "Good job! Now, water!",
        "text_zh": "做得好！現在沖水！",
-       "start": 10.02,
-       "end": 11.52,
+       "start": 9.07,
+       "end": 10.62,
        "word_starts": [
-        10.02,
-        10.23,
-        10.69,
-        11.16
+        9.07,
+        9.29,
+        9.77,
+        10.24
        ]
       }
      ],
@@ -332,21 +332,21 @@
     },
     {
      "scene_id": 3,
-     "start": 12.12,
-     "end": 21.62,
+     "start": 11.22,
+     "end": 20.43,
      "lines": [
       {
        "speaker": "teacher",
        "text_en": "Look! The car is clean!",
        "text_zh": "你看！車車變乾淨了！",
-       "start": 15.32,
-       "end": 16.82,
+       "start": 14.42,
+       "end": 15.97,
        "word_starts": [
-        15.32,
-        15.74,
-        15.84,
-        16.04,
-        16.23
+        14.42,
+        14.85,
+        14.96,
+        15.16,
+        15.36
        ],
        "word": 2
       },
@@ -354,81 +354,81 @@
        "speaker": "kid",
        "text_en": "Wow! My red car is clean!",
        "text_zh": "哇！我的紅色車車好乾淨！",
-       "start": 17.27,
-       "end": 19.47,
+       "start": 16.42,
+       "end": 18.28,
        "word_starts": [
-        17.27,
-        17.76,
-        18.09,
-        18.32,
-        18.54,
-        18.77
+        16.42,
+        16.84,
+        17.11,
+        17.3,
+        17.49,
+        17.69
        ]
       }
      ],
      "interactive_pause": true,
-     "pause_at": 19.92,
+     "pause_at": 18.73,
      "asr_target_phrase": "My red car is clean!",
      "asr_target_zh": "我的紅色車車好乾淨！",
      "reward_stars": 3
     },
     {
      "scene_id": 4,
-     "start": 21.62,
-     "end": 29.56,
+     "start": 20.43,
+     "end": 28.16,
      "lines": [
       {
        "speaker": "kid",
        "text_en": "Are you ready?",
        "text_zh": "準備好了嗎？",
-       "start": 22.32,
-       "end": 23.25,
+       "start": 21.13,
+       "end": 21.82,
        "word_starts": [
-        22.32,
-        22.44,
-        22.76
+        21.13,
+        21.22,
+        21.46
        ]
       },
       {
        "speaker": "teacher",
        "text_en": "Say it with me! Let's go!",
        "text_zh": "跟我一起說！出發！",
-       "start": 23.7,
-       "end": 25.41,
+       "start": 22.27,
+       "end": 24.01,
        "word_starts": [
-        23.7,
-        23.97,
-        24.15,
-        24.33,
-        24.74,
-        25.09
+        22.27,
+        22.54,
+        22.73,
+        22.92,
+        23.33,
+        23.69
        ]
       }
      ],
      "interactive_pause": true,
-     "pause_at": 25.86,
+     "pause_at": 24.46,
      "asr_target_phrase": "Let's go!",
      "asr_target_zh": "出發！",
      "reward_stars": 3
     },
     {
      "scene_id": 5,
-     "start": 29.56,
-     "end": 33.61,
+     "start": 28.16,
+     "end": 32.29,
      "lines": [
       {
        "speaker": "teacher",
        "text_en": "Great job! See you next time!",
        "text_zh": "做得好！下次見！",
-       "start": 29.76,
-       "end": 31.56,
+       "start": 28.36,
+       "end": 30.24,
        "word_starts": [
-        29.76,
-        29.98,
-        30.32,
-        30.55,
-        30.78,
-        31.15
+        28.36,
+        28.6,
+        28.95,
+        29.19,
+        29.43,
+        29.81
        ]
       }
      ],
