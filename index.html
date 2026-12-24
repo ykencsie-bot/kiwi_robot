@@ -26,6 +26,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;overflow-x:hidden;max-width:100%}
+html{background-color:#070d1f}
 body{
   color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Segoe UI",Roboto,sans-serif;
   background:
@@ -151,8 +152,11 @@ main{padding:12px 12px 90px;gap:14px}
 .mini-btn{min-height:40px;border-radius:12px;padding:0 10px;font-size:13px;font-weight:800;background:rgba(63,230,255,.14);border:1px solid rgba(63,230,255,.45);white-space:nowrap}
 
 /* Modal */
-.modal{position:fixed;inset:0;z-index:80;background:rgba(3,6,15,.86);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+.modal{position:fixed;inset:0;z-index:80;background:#04070f;
   overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+/* iPhone 的 Safari：固定全螢幕層蓋不到底部網址列後面，所以打開時直接把首頁藏起來、底色換成一樣深 */
+body:has(>#modal:not(.hidden)),body:has(>#raceView:not(.hidden)){background:#04070f}
+body:has(>#modal:not(.hidden))>.topbar,body:has(>#modal:not(.hidden))>main,body:has(>#raceView:not(.hidden))>.topbar,body:has(>#raceView:not(.hidden))>main{visibility:hidden}
 .modal-box{min-height:100%;padding:calc(10px + env(safe-area-inset-top)) 12px 40px}
 .modal-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .modal-head h3{flex:1;margin:0;font-size:19px}
@@ -245,8 +249,8 @@ main{padding:12px 12px 90px;gap:14px}
 .lv-item small{color:var(--muted)}
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(140%);z-index:120;
   max-width:92vw;padding:12px 18px;border-radius:18px;background:rgba(10,20,45,.96);border:1px solid var(--amber-gold);font-weight:800;font-size:15px;
-  box-shadow:0 10px 30px rgba(0,0,0,.5);transition:transform .35s;text-align:center}
-.toast.show{transform:translateX(-50%) translateY(0)}
+  box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;transition:transform .35s,opacity .35s;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .fx-star{position:fixed;z-index:130;font-size:30px;pointer-events:none;animation:flyStar 1s ease-in forwards}
 @keyframes flyStar{to{transform:translate(var(--dx),var(--dy)) scale(.4);opacity:.2}}
 .note{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
