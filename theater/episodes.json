@@ -6,8 +6,8 @@
    "title_zh": "買冰淇淋",
    "emo": "🍦",
    "theme": "food",
-   "video_url": "theater/ep_icecream_001.mp4",
-   "poster": "theater/ep_icecream_001.jpg",
+   "video_url": "theater/ep_icecream_001_v2.mp4",
+   "poster": "theater/ep_icecream_001_v2.jpg",
    "duration": 63.38,
    "lesson_start": 28.74,
    "target_words": [
@@ -39,7 +39,6 @@
    ],
    "scenes": [
     {
-     "scene_id": 1,
      "start": 0.0,
      "end": 6.9,
      "lines": [
@@ -75,10 +74,10 @@
        "word": 0
       }
      ],
-     "interactive_pause": false
+     "interactive_pause": false,
+     "scene_id": 1
     },
     {
-     "scene_id": 2,
      "start": 6.9,
      "end": 12.65,
      "lines": [
@@ -115,10 +114,10 @@
        "word": 1
       }
      ],
-     "interactive_pause": false
+     "interactive_pause": false,
+     "scene_id": 2
     },
     {
-     "scene_id": 3,
      "start": 12.65,
      "end": 19.42,
      "lines": [
@@ -150,14 +149,14 @@
        ]
       }
      ],
-     "interactive_pause": true,
      "pause_at": 16.72,
      "asr_target_phrase": "One scoop of chocolate, please!",
      "asr_target_zh": "請給我一球巧克力！",
-     "reward_stars": 3
+     "interactive_pause": true,
+     "reward_stars": 3,
+     "scene_id": 3
     },
     {
-     "scene_id": 4,
      "start": 19.42,
      "end": 25.01,
      "lines": [
@@ -188,14 +187,14 @@
        ]
       }
      ],
-     "interactive_pause": true,
      "pause_at": 24.11,
      "asr_target_phrase": "Yummy! Thank you!",
      "asr_target_zh": "好好吃！謝謝你！",
-     "reward_stars": 3
+     "interactive_pause": true,
+     "reward_stars": 3,
+     "scene_id": 4
     },
     {
-     "scene_id": 5,
      "start": 25.01,
      "end": 28.74,
      "lines": [
@@ -214,7 +213,8 @@
        ]
       }
      ],
-     "interactive_pause": false
+     "interactive_pause": false,
+     "scene_id": 5
     },
     {
      "scene_id": 6,
@@ -240,7 +240,12 @@
        "say_zh": true,
        "start": 30.66,
        "end": 31.91,
-       "word_starts": []
+       "word_starts": [
+        30.66,
+        30.95,
+        31.17,
+        31.53
+       ]
       }
      ],
      "lesson": true,
@@ -269,7 +274,10 @@
        "say_zh": true,
        "start": 34.13,
        "end": 35.12,
-       "word_starts": []
+       "word_starts": [
+        34.13,
+        34.46
+       ]
       },
       {
        "speaker": "teacher",
@@ -312,7 +320,9 @@
        "say_zh": true,
        "start": 39.96,
        "end": 41.21,
-       "word_starts": []
+       "word_starts": [
+        39.96
+       ]
       },
       {
        "speaker": "teacher",
@@ -354,7 +364,9 @@
        "say_zh": true,
        "start": 45.77,
        "end": 46.72,
-       "word_starts": []
+       "word_starts": [
+        45.77
+       ]
       },
       {
        "speaker": "teacher",
@@ -400,7 +412,13 @@
        "say_zh": true,
        "start": 52.5,
        "end": 54.28,
-       "word_starts": []
+       "word_starts": [
+        52.5,
+        52.71,
+        53.02,
+        53.19,
+        53.81
+       ]
       },
       {
        "speaker": "teacher",
@@ -427,7 +445,7 @@
     {
      "scene_id": 11,
      "start": 58.88,
-     "end": 63.38,
+     "end": 63.375,
      "lines": [
       {
        "speaker": "teacher",
