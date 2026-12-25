@@ -2,12 +2,12 @@
    畫面＝幾段會循環的角色短片（theater/film/*.mp4，說話／微笑各一段）＋道具圖＋單字卡，依照台詞切換鏡頭。
    影片都靜音，聲音由 LiveShow 播。播不動影片時會停在同一個鏡頭的靜態圖，故事照樣能演。 */
 (function () {
-  var DIR = 'theater/film/', KEYS = ['s_talk', 's_idle', 'l_talk', 'l_idle'], pool = {};
-  function files(kind) { var c = kind === 'car' ? 'blue_' : 'red_'; return KEYS.map(function (k) { return c + k; }).concat(['class_talk', 'class_idle']); }
+  var DIR = 'theater/film/', KEYS = ['s_talk', 's_idle', 'l_talk', 'l_idle', 'h_talk', 'h_idle', 'morph'] /* s＝Edward 老師，l＝Oliver，h＝變身後的 Super Oliver 和 Max，morph＝變身 */, pool = {};
+  function files(kind) { var c = kind === 'car' ? 'blue2_' : 'red2_'; return KEYS.map(function (k) { return c + k; }).concat(['class2_talk', 'class2_idle']); }
   function video(f) {
     if (pool[f]) return pool[f];
     var v = document.createElement('video');
-    v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.disableRemotePlayback = true;
+    v.muted = true; v.loop = !/morph$/.test(f); v.playsInline = true; v.preload = 'auto'; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.disableRemotePlayback = true;
     v.poster = DIR + f + '.jpg'; v.src = DIR + f + '.mp4'; v.className = 'fm-v'; return (pool[f] = v);
   }
   function play(v) { try { var p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
@@ -21,7 +21,7 @@
     }).concat((kind === 'car' ? ['car.webp'] : ['box_closed.webp', 'box_open.webp']).map(function (f) { return image(DIR + f); })));
   }
   function create(host, ep, pic, esc) {
-    var car = ep.kind === 'car', C = car ? 'blue_' : 'red_', all = files(ep.kind), root = document.createElement('div'), cur = '', dead = false;
+    var car = ep.kind === 'car', C = car ? 'blue2_' : 'red2_', all = files(ep.kind), root = document.createElement('div'), cur = '', dead = false;
     root.className = 'fm';
     root.innerHTML = '<div class="fm-cam"></div><div class="fm-prop">' + (car ? '<img src="' + DIR + 'car.webp" alt="">' : '<img class="shut" src="' + DIR + 'box_closed.webp" alt=""><img class="open" src="' + DIR + 'box_open.webp" alt="">') + '</div><div class="fm-glow"></div><div class="fm-cards"></div><div class="fm-board"><b></b><div class="fm-pic"></div></div><div class="fm-fx"></div>';
     host.appendChild(root);
@@ -44,7 +44,9 @@
         var sc = null, i; for (i = 0; i < ep.scenes.length; i++) { sc = ep.scenes[i]; if (t < sc.end) break; }
         var L = !!sc.lesson, last = null; ep.scenes.some(function (s) { if (!!s.lesson !== L) return false; return s.lines.some(function (l) { if (l.start - 0.3 <= t) { last = l; return false; } return true; }); });
         var side = L || !last || last.speaker === 'teacher' ? 's' : 'l', talk = !!who;
-        shot(L ? (talk ? 'class_talk' : 'class_idle') : C + side + (talk ? '_talk' : '_idle'));
+        // 換 Oliver 變魔法時：箱子打開的同時變身，之後都是 Super Oliver
+        var since = sc.morph ? t - sc.pop_at : -1, act = since >= 0 && since < 1.5 ? 'morph' : (since >= 0 || (side === 'l' && last.hero) ? 'h' : side) + (talk ? '_talk' : '_idle');
+        shot(L ? (talk ? 'class2_talk' : 'class2_idle') : C + act);
         var k = (t - sc.start) / Math.max(1, sc.end - sc.start); cam.style.transform = L ? '' : 'scale(' + (1.005 + 0.035 * Math.min(1, k)).toFixed(4) + ')';
         cls(root, 'fm' + (L ? ' lesson' : '') + ' ' + side);
         // 道具：魔法箱先搖一搖再打開；超跑從旁邊開進來
