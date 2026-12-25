@@ -3509,12 +3509,12 @@ function openOcr(el) {
     '<div id="ocrP2" class="flex-col hidden" style="gap:10px"><p class="sub">拍課本（Vocabulary / Sentence Patterns）或繪本內頁，找出單字和句型。句型會自動變成「RPG 角色扮演」的對話。</p>' +
     '<button class="big-btn gold" data-action="ocr-pick">🖼️ 選擇課本 / 繪本照片（可多張）</button><div class="tiny" id="ocrFiles">尚未選擇照片</div>' +
     '<button class="big-btn green hidden" id="ocrAiBtn" data-action="ocr-ai">🤖 Claude 辨識（單字＋句型，最準）</button>' +
-    '<div class="tiny hidden" id="ocrAiNo" style="color:#ffd56b">ℹ️ 這個開啟方式（' + esc(ENV.where) + '）沒有 Claude，只能離線辨識。要用 Claude 辨識句型，請在 Claude App 或 claude.ai 打開。</div>' +
+    '<div class="tiny hidden" id="ocrAiNo" style="color:#ffd56b">ℹ️ 這個開啟方式（' + esc(ENV.where) + '）沒有 Claude，會用離線辨識找單字和句型（印刷清楚、一頁一句的最準）。要更準可以用下面「貼上課本文字」，或在 Claude App 打開。</div>' +
     '<details class="tiny" style="display:block"><summary style="font-size:14px;color:#ffd56b">📸 怎麼拍才準？</summary>一次拍一頁、手機和課本平行、字佔滿畫面、不要有陰影或反光；兩頁攤開的話分兩張拍。</details>' +
     '<details style="display:block;margin:2px 0"><summary style="font-size:15px;font-weight:900;color:#7dffc4">📋 最準的方法：貼上課本文字</summary><p class="tiny" style="display:block;line-height:1.6">用 iPhone「照片」打開課本照片 → 長按一個英文字 → 拖藍色把手選到整頁（或點「全選」）→ 拷貝，再貼到下面。iPhone 內建的文字辨識很準，Claude 再幫你分好單字和句型。</p>' +
     '<textarea class="field" id="ocrPaste" rows="5" style="width:100%;height:auto;font-size:14px" placeholder="貼上從照片拷貝的英文字"></textarea><button class="big-btn green" style="width:100%" data-action="ocr-paste">📋 整理貼上的文字</button></details>' +
     '<label class="tiny" style="justify-content:flex-start;gap:8px;font-size:14px;color:#fff"><input type="checkbox" id="ocrSplit" style="width:22px;height:22px"> 雙頁切割（一張照片含左右兩頁，離線辨識用）</label>' +
-    '<button class="big-btn" id="ocrRunBtn" data-action="ocr-run">🔍 離線辨識（只找單字，句型請自己打）</button><div class="bar cyan"><i id="ocrBar"></i></div><div class="tiny" id="ocrStat"></div>' +
+    '<button class="big-btn" id="ocrRunBtn" data-action="ocr-run">🔍 離線辨識（單字＋句型，不用網路）</button><div class="bar cyan"><i id="ocrBar"></i></div><div class="tiny" id="ocrStat"></div>' +
     '<div class="ocr-list" id="ocrList"></div><div id="ocrActions" class="hidden flex-col" style="gap:8px">' +
     '<div class="row" style="margin:0"><button class="big-btn" data-action="ocr-all">☑️ 全選/取消</button><button class="big-btn red" data-action="ocr-del">🗑️ 刪除勾選</button></div>' +
     '<div class="ocr-sec">💬 句型 Sentence Patterns <small>會用來產生角色扮演對話，可以修改</small></div><div class="ocr-list" id="ocrSents"></div>' +
@@ -3614,7 +3614,7 @@ function ocrPrep(src) {
   return [c0, small, cleaned(true), bin];
 }
 // 辨識一張圖，回傳 [{t: 字, c: 信心}]（稀疏文字模式，適合散在圖片間的單字）
-function ocrRecognize(canvas) {
+function ocrRecognize(canvas, psm) {
   return new Promise(function (res, rej) {
     canvas.toBlob(function (b) { if (!b) return rej(new Error('照片轉檔失敗')); b.arrayBuffer().then(res, rej); }, 'image/png');
   }).then(function (buf) {
@@ -3623,7 +3623,7 @@ function ocrRecognize(canvas) {
         try {
           var mod = OcrEng.mod, api = OcrEng.api;
           mod.FS.writeFile('/input', new Uint8Array(buf));
-          api.SetVariable('tessedit_pageseg_mode', '11');
+          api.SetVariable('tessedit_pageseg_mode', psm || '11');
           if (api.SetImageFile(1, 0) === 1) throw new Error('無法讀取照片');
           api.Recognize(null);
           var tsv = api.GetTSVText(0) || '', out = [];
@@ -3707,12 +3707,118 @@ function imgToCanvases(img, split) {
   function part(sx, sw) { var c = document.createElement('canvas'); c.width = Math.round(sw * s); c.height = h; c.getContext('2d').drawImage(img, sx, 0, sw, img.height, 0, 0, c.width, h); return c; }
   return split ? [part(0, img.width / 2), part(img.width / 2, img.width / 2)] : [part(0, img.width)];
 }
+// ---- 離線抓句型：照片自動轉正 → 只看圖片下方的文字（課本的句子通常在圖下面）→ 多種大小各辨識一次 → 校正錯字、拼回句子 ----
+function ocrGrayRot(src, deg, max, crop) {
+  var k = Math.min(1, max / Math.max(src.width, src.height)), w = Math.round(src.width * k), h = Math.round(src.height * k);
+  var sw = deg % 180 ? h : w, sh = deg % 180 ? w : h, c = document.createElement('canvas'); c.width = sw; c.height = sh;
+  var x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.translate(sw / 2, sh / 2); x.rotate(deg * Math.PI / 180); x.drawImage(src, -w / 2, -h / 2, w, h); x.setTransform(1, 0, 0, 1, 0, 0);
+  var y0 = crop ? Math.round(sh * 0.5) : 0, ch = sh - y0, o = document.createElement('canvas'); o.width = sw; o.height = ch;
+  var ox = o.getContext('2d'); ox.drawImage(c, 0, y0, sw, ch, 0, 0, sw, ch);
+  var id = ox.getImageData(0, 0, sw, ch), d = id.data;
+  for (var i = 0; i < d.length; i += 4) { var v = Math.min(d[i], d[i + 1], d[i + 2]) * 0.5 + (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) * 0.5; d[i] = d[i + 1] = d[i + 2] = v; }
+  ox.putImageData(id, 0, 0); return o;
+}
+function ocrRotCanvas(src, deg) {
+  if (!deg) return src;
+  var c = document.createElement('canvas'); c.width = deg % 180 ? src.height : src.width; c.height = deg % 180 ? src.width : src.height;
+  var x = c.getContext('2d'); x.translate(c.width / 2, c.height / 2); x.rotate(deg * Math.PI / 180); x.drawImage(src, -src.width / 2, -src.height / 2); return c;
+}
+var OCR_SHORT = 'an,am,as,at,be,by,do,go,he,hi,if,in,is,it,me,my,no,of,oh,ok,on,or,so,to,up,us,we'.split(',');
+// 一個辨識出的字 → 校正後的字（保留大小寫和句尾標點）；不可信就 null
+function ocrFixTok(raw, conf, set) {
+  raw = String(raw).replace(/^[\\|]/, 'l');
+  var p = (String(raw).match(/[.?!,]+$/) || [''])[0], core = String(raw).replace(/[^A-Za-z']/g, ''), low = core.toLowerCase(), cap = /^[A-Z]/.test(core);
+  if (!low || conf < 40) return null;
+  if (low === 'i') return 'I' + p;
+  if (low === 'a') return conf >= 60 ? core + p : null;
+  if ((set[low] || OCR_SHORT.indexOf(low) >= 0) && (low.length >= 3 || conf >= 70)) return (cap ? low.charAt(0).toUpperCase() + low.slice(1) : low) + p;
+  if (low === 'ina' || low === 'ana') return (low === 'ina' ? 'in a' : 'and') + p;
+  var f = low.length >= 3 ? ocrFix(low, conf, set) : null;
+  if (!f) return null;
+  if (/s$/.test(low) && set[f + 's']) f += 's';
+  return (cap ? f.charAt(0).toUpperCase() + f.slice(1) : f) + p;
+}
+// 一次辨識結果 → 句子候選
+function ocrSentCands(words, set) {
+  var paras = {}, order = [], phrases = [], carry = null;
+  words.forEach(function (w) { var pk = w.line.split('.').slice(0, 2).join('.'); if (!paras[pk]) { paras[pk] = []; order.push(pk); } paras[pk].push(w); });
+  var out = [];
+  order.forEach(function (pk) {
+    var toks = paras[pk].filter(function (w) { return /[A-Za-z]/.test(w.t); }), fixed = [], seen = 0, kept = 0;
+    for (var i = 0; i < toks.length; i++) {
+      var a = toks[i], b = toks[i + 1], fa = ocrFixTok(a.t, a.c, set);
+      if (b && a.line === b.line) { // 一個字被切成兩段（Flo + vers）就試著拼回來
+        var la = a.t.replace(/[^A-Za-z]/g, '').toLowerCase(), lb = b.t.replace(/[^A-Za-z]/g, '').toLowerCase();
+        if (la && lb && !(set[la] >= 1 && set[lb] >= 1) && la.length + lb.length >= 5) {
+          var j = set[la + lb] ? la + lb : ocrFix(la + lb, Math.min(a.c, b.c), set, true);
+          if (j && /s$/.test(lb) && !/s$/.test(j) && set[j + 's']) j += 's';
+          if (j) { if (/^[A-Z]/.test(a.t)) j = j.charAt(0).toUpperCase() + j.slice(1); fixed.push(j + ((b.t.match(/[.?!,]+$/) || [''])[0])); seen++; kept++; i++; continue; }
+        }
+      }
+      if (a.c >= 40) seen++;
+      if (fa) { fixed.push(fa); kept++; }
+    }
+    if (fixed.length && fixed.length <= 3 && kept === seen && !/[.?!]$/.test(fixed[fixed.length - 1])) {
+      var ph = fixed.join(' ').toLowerCase().replace(/[^a-z' ]/g, '').trim(), good = toks.every(function (w) { return w.c >= 75; });
+      if (good && ph.length >= 3 && (DICT[ph] || !ph.split(' ').some(function (w) { return STOP.indexOf(w) >= 0 || OCR_SHORT.indexOf(w) >= 0; }))) phrases.push(ph);
+    }
+    // 依句尾標點切成句子；上一段沒有句點、這段又是小寫開頭，就接回上一句（There are four seasons in a / year.）
+    var cur = [];
+    if (carry && fixed.length && /^[a-z]/.test(fixed[0])) { cur = carry; out.splice(out.indexOf(carry), 1); seen += carry.seen; kept += carry.kept; }
+    carry = null;
+    fixed.forEach(function (t) { cur.push(t); if (/[.?!]$/.test(t)) { out.push(cur); cur = []; } });
+    if (cur.length) { out.push(cur); if (cur.length >= 2) { carry = cur; cur.seen = seen; cur.kept = kept; } }
+    out.forEach(function (c) { if (c.ratio == null || c === carry) c.ratio = seen ? kept / seen : 0; });
+  });
+  var res = out.map(function (c) {
+    var ws = c.slice(), txt = ws.join(' ').replace(/\s+([.?!,])/g, '$1').trim(), n = ws.length;
+    var fn = ws.some(function (w) { return STOP.indexOf(w.toLowerCase().replace(/[^a-z]/g, '')) >= 0; });
+    // 「I is」這種一定是雜訊：I 後面接 is/are/the 就拿掉
+    for (var q = ws.length - 2; q >= 0; q--) if (ws[q] === 'I' && /^(is|are|the|a)[.?!,]?$/i.test(ws[q + 1])) ws.splice(q, 1);
+    n = ws.length; txt = ws.join(' ').replace(/\s+([.?!,])/g, '$1').trim();
+    var content = sentContent(sentWords(txt));
+    if (n < 3 || !fn || c.ratio < 0.55 || !content.length || content.length / n < 0.34) return null;
+    txt = txt.charAt(0).toUpperCase() + txt.slice(1); if (!/[.?!]$/.test(txt)) txt += '.';
+    return { s: txt, score: n + (/[.?!]$/.test(ws[n - 1]) ? 1.5 : 0) + (/^[A-Z]/.test(ws[0]) ? 1 : 0) + c.ratio * 2 };
+  }).filter(Boolean);
+  res.phrases = phrases; return res;
+}
+function sentWords(t) { return t.toLowerCase().replace(/[^a-z' ]/g, ' ').split(/\s+/).filter(Boolean); }
+function sentContent(ws) { return ws.filter(function (w) { return STOP.indexOf(w) < 0 && OCR_SHORT.indexOf(w) < 0; }); }
+function sentSimilar(a, b) { var A = sentWords(a), B = sentWords(b), n = 0, cA = sentContent(A), cB = sentContent(B); if (cA.length && cB.length) { A = cA; B = cB; } A.forEach(function (w) { if (B.indexOf(w) >= 0) n++; }); return n / Math.max(1, Math.min(A.length, B.length)) >= 0.6; }
+function sentMerge(list, c) {
+  for (var i = 0; i < list.length; i++) if (sentSimilar(list[i].s, c.s)) { if (c.score > list[i].score) list[i] = c; return; }
+  list.push(c);
+}
+// 一張照片：找出轉正的角度，再用幾種大小辨識，回傳 { deg, sents, words }
+function ocrSentPhoto(img, set, step) {
+  var known = function (ws) { return ws.filter(function (w) { var k = w.t.toLowerCase().replace(/[^a-z]/g, ''); return w.c >= 65 && k.length >= 2 && set[k]; }).length; };
+  var best = { deg: 0, score: -1, words: [] }, degs = [0, 270, 90, 180], all = [];
+  var tryDeg = function (i) {
+    if (i >= degs.length) return Promise.resolve();
+    step(i); return ocrRecognize(ocrGrayRot(img, degs[i], 800, true)).then(function (ws) {
+      var sc = known(ws); all.push({ deg: degs[i], words: ws }); if (sc > best.score) best = { deg: degs[i], score: sc, words: ws };
+      if (i === 0 && sc >= 3) return; // 正的就看得懂，不用再轉
+      return tryDeg(i + 1);
+    });
+  };
+  return tryDeg(0).then(function () {
+    var passes = [best.words];
+    return ocrRecognize(ocrGrayRot(img, best.deg, 1150, true)).then(function (ws) { passes.push(ws); return ocrRecognize(ocrGrayRot(img, best.deg, 1000, false)); })
+      .then(function (ws) { passes.push(ws); return ocrRecognize(ocrGrayRot(img, best.deg, 1600, true)); })
+      .then(function (ws) {
+        passes.push(ws);
+        var sents = [], phrases = {}; passes.forEach(function (p) { var cs = ocrSentCands(p, set); cs.forEach(function (c) { sentMerge(sents, c); }); cs.phrases.forEach(function (ph) { phrases[ph] = (phrases[ph] || 0) + 1; }); });
+        return { deg: best.deg, sents: sents, phrases: phrases, words: [].concat.apply([], passes) };
+      });
+  });
+}
 function runOcr() {
   if (!OCR.files.length) { toast('請先選擇繪本照片'); return Promise.resolve(false); }
   OCR.raw = [];
   var split = $('ocrSplit').checked, stat = $('ocrStat'), bar = $('ocrBar');
   stat.textContent = '⏳ 載入辨識引擎…';
-  var found = {};
+  var found = {}, sents = [], caps = {};
   function step(t) { stat.textContent = t; }
   OcrEng.onPct = function (p) { bar.style.width = Math.round(p * 100) + '%'; };
   var wset = null;
@@ -3721,6 +3827,18 @@ function runOcr() {
     return OCR.files.reduce(function (p, file, fi) {
       return p.then(function () {
         return new Promise(function (res, rej) { readImage(file, function (img) { img ? res(img) : rej(new Error('照片讀取失敗')); }, 2400); }).then(function (img) {
+          if (split) return img;
+          return ocrSentPhoto(img, wset, function (i) { step('🔍 第 ' + (fi + 1) + ' / ' + OCR.files.length + ' 張：找句子' + (i ? '（試著把照片轉正 ' + i + '/3）' : '') + '…畫面會停幾秒'); bar.style.width = Math.round(100 * (fi + 0.3) / OCR.files.length) + '%'; }).then(function (r) {
+            r.sents.forEach(function (c) { sentMerge(sents, c); });
+            Object.keys(r.phrases).forEach(function (ph) { caps[ph] = (caps[ph] || 0) + r.phrases[ph]; });
+            r.words.forEach(function (wd) { (wd.t.match(/[A-Za-z][A-Za-z'-]*/g) || []).forEach(function (piece) { var k = ocrFix(piece, wd.c, wset); if (!k) return; if (!found[k]) found[k] = { n: 0, pv: {} }; if (!found[k].pv[fi + '-s']) { found[k].pv[fi + '-s'] = 1; found[k].n++; } }); });
+            // 一頁只有一個大字或一句話（找到了，而且照片上沒什麼別的字）：不用再跑一次找單字，省時間
+            var nKnown = r.words.filter(function (w) { var k = w.t.toLowerCase().replace(/[^a-z]/g, ''); return w.c >= 70 && k.length >= 3 && wset[k]; }).length;
+            var nFound = r.sents.length + Object.keys(r.phrases).length; if (nFound && nFound <= 2 && nKnown < 24) return null;
+            return ocrRotCanvas(img, r.deg);
+          });
+        }).then(function (img) {
+          if (!img) return;
           var parts = imgToCanvases(img, split);
           return parts.reduce(function (pp, c, pi) {
             return pp.then(function () {
@@ -3753,14 +3871,22 @@ function runOcr() {
   }).then(function () {
     // 去掉長字的碎片（例如 language 被拆成 lan / age）
     Object.keys(found).forEach(function (k) { if (DICT[k] || k.length > 4) return; for (var o in found) if (o !== k && o.length >= 6 && o.indexOf(k) >= 0) { delete found[k]; return; } });
-    var keys = Object.keys(found).sort(function (a, b) { return (DICT[b] ? 1 : 0) - (DICT[a] ? 1 : 0) || found[b].n - found[a].n; }).slice(0, 60);
+    // 句子裡的字不要再當成單字（例如 There / are），課本的單字通常是單獨一行
+    var inSent = {}; sents.forEach(function (c) { sentWords(c.s).forEach(function (w) { inSent[w] = 1; inSent[w.replace(/s$/, '')] = 1; }); });
+    // 圖片下方單獨的大字（例如 fallen leaves）最可信；其他字要在兩次以上的辨識裡都出現才算，避免圖片裡的雜訊
+    var capKeys = Object.keys(caps).filter(function (ph) { return !sents.some(function (c) { return (' ' + sentWords(c.s).join(' ') + ' ').indexOf(' ' + ph + ' ') >= 0 && ph.indexOf(' ') < 0 && caps[ph] < 2; }); });
+    capKeys.forEach(function (ph) { if (ph.indexOf(' ') > 0) ph.split(' ').forEach(function (w) { delete found[w]; delete found[w.replace(/s$/, '')]; }); });
+    var keys0 = Object.keys(found).filter(function (k) { return capKeys.indexOf(k) < 0 && found[k].n >= (sents.length || capKeys.length ? 3 : 2) && (!inSent[k] || DICT[k] && found[k].n >= 4); });
+    var keys = capKeys.concat(keys0.sort(function (a, b) { return found[b].n - found[a].n; })).slice(0, 60);
     var need = keys.filter(function (k) { return !DICT[k]; });
     if (need.length) step('🌐 幫新單字找中文…');
     return ocrTranslate(need).then(function (tr) {
       OCR.rows = keys.map(function (k) { var d = DICT[k]; return { en: k, zh: d ? d.zh : (tr[k] || ''), emo: d ? d.emo : '', on: !!d }; });
+      var had = (OCR.sents || []).filter(function (t) { return String(t).trim(); });
+      OCR.sents = had.concat(sents.map(function (c) { return c.s; }).filter(function (t) { return !had.some(function (h) { return sentSimilar(h, t); }); })).slice(0, 60);
       OCR.ran = true; renderOcrRows(); bar.style.width = '100%';
       var nz = OCR.rows.filter(function (r) { return r.zh; }).length;
-      step(keys.length ? '✅ 找到 ' + keys.length + ' 個單字（' + nz + ' 個已有中文）。勾選的會被刪除，刪除前可以修改。' : '⚠️ 沒有找到英文單字。請正面拍、靠近一點讓字變大，或試試「雙頁切割」。');
+      step(keys.length || sents.length ? '✅ 找到 ' + keys.length + ' 個單字（' + nz + ' 個已有中文）、' + sents.length + ' 個句型（離線辨識，可能有錯字，請檢查）。勾選的會被刪除，刪除前可以修改。' : '⚠️ 沒有找到英文單字。請正面拍、靠近一點讓字變大，或試試「雙頁切割」。');
     });
   }).catch(function (e) {
     var msg = (e && e.message) || (typeof e === 'string' ? e : '') || '未知錯誤';
@@ -3938,7 +4064,7 @@ function runAi() {
   } else p = viaText();
   p.catch(function (e) {
     bar.style.width = '0%'; diag('🤖 Claude 辨識失敗：' + ((e && (e.code || e.message)) || e));
-    stat.textContent = '❌ Claude 辨識失敗：' + aiErr(e) + (e && e.code ? '（' + e.code + '）' : '') + '。可以改用「離線辨識」，句型自己打。';
+    stat.textContent = '❌ Claude 辨識失敗：' + aiErr(e) + (e && e.code ? '（' + e.code + '）' : '') + '。可以改用「離線辨識」。';
   }).then(function () { if (btn) btn.disabled = false; });
 }
 // 產生角色扮演對話：有 Claude 就請 Claude 寫，失敗或沒有就用句型規則組
