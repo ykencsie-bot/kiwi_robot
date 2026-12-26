@@ -3001,7 +3001,7 @@ Gen.time = function (ep) {
 };
 Gen.pack = function (name) { // 每個主題的配音包只在用到時下載一次
   Gen.packs = Gen.packs || {};
-  if (!Gen.packs[name]) Gen.packs[name] = loadPackFile('gen2-' + name).catch(function (e) { delete Gen.packs[name]; diag('🎬 配音包 ' + name + ' 載入失敗：' + ((e && e.message) || e)); });
+  if (!Gen.packs[name]) Gen.packs[name] = loadPackFile('gen3-' + name).catch(function (e) { delete Gen.packs[name]; diag('🎬 配音包 ' + name + ' 載入失敗：' + ((e && e.message) || e)); });
   return Gen.packs[name];
 };
 Gen.menu = function () {
@@ -3068,7 +3068,7 @@ LiveShow.prototype = {
     var c = ac(); if (this.paused || !this.cur) return 0; if (!this.clip) return 0.35 + 0.35 * Math.abs(Math.sin(this.t * 11));
     var n = c.currentTime, k = this.clip.filter(function (x) { return n >= x[0] && n < x[0] + x[4]; })[0]; if (!k) return 0;
     var d = k[1].getChannelData(0), i = Math.floor((k[2] + (n - k[0]) * k[3]) * k[1].sampleRate), s = 0, m = 0; for (var j = i; j < i + 900 && j < d.length; j += 3) { s += d[j] * d[j]; m++; }
-    return m ? Math.min(1, Math.sqrt(s / m) * 6) : 0;
+    return m ? Math.min(1, Math.sqrt(s / m) * 3) : 0;
   },
   tick: function (dt) {
     if (this.dead) return;
