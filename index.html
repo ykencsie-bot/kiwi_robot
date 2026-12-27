@@ -2880,11 +2880,24 @@ Theater.result = function (i, score) {
     }, 3000);
   }
 };
+// 獎勵動畫的配樂（原創合成，節拍對準變身動作）；抓不到就改用簡單音效
+Theater.tune = function () {
+  if (!Theater.tuneP) Theater.tuneP = fetch('theater/film/reward.mp3').then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(function (b) { return decodeAudio(ac(), b); })
+    .then(function (b) { Theater.tuneBuf = b; }).catch(function (e) { Theater.tuneP = null; diag('🎵 配樂載入失敗：' + ((e && e.message) || e)); });
+  return Theater.tuneP;
+};
+// 從第 off 秒開始播，回傳「淡出並停止」；不能播就回傳 null
+Theater.playTune = function (off) {
+  var c = ac(), b = Theater.tuneBuf; if (!c || !b || off >= b.duration) return null;
+  var s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.connect(g); g.connect(c.destination); s.start(0, off);
+  s.onended = function () { try { s.disconnect(); g.disconnect(); } catch (e) {} };
+  return function () { try { g.gain.setValueAtTime(1, c.currentTime); g.gain.linearRampToValueAtTime(0, c.currentTime + 0.25); s.stop(c.currentTime + 0.3); } catch (e) {} };
+};
 // Oliver 上完整堂課的獎勵：警車變身成英雄，播完（或按跳過）才到星星畫面
 Theater.reward = function () {
-  var v = G.ep.live && window.TheaterFilm && TheaterFilm.reward ? TheaterFilm.reward() : null, my = Theater.seq, done = false, to = [];
+  var v = G.ep.live && window.TheaterFilm && TheaterFilm.reward ? TheaterFilm.reward() : null, my = Theater.seq, done = false, to = [], hush = null;
   if (!v) return Theater.end();
-  var stop = function () { to.forEach(clearTimeout); try { v.pause(); } catch (e) {} v.onended = v.onerror = v.onplaying = null; };
+  var stop = function () { to.forEach(clearTimeout); if (hush) hush(); hush = null; try { v.pause(); } catch (e) {} v.onended = v.onerror = v.onplaying = null; };
   var finish = function () { if (done) return; done = true; stop(); if (my === Theater.seq) Theater.end(); };
   var at = function (ms, f) { to.push(setTimeout(function () { if (my === Theater.seq && !done) f(); }, ms)); };
   G.state = 'reward'; var clean = modalCleanup;
@@ -2893,7 +2906,7 @@ Theater.reward = function () {
   $('thReward').appendChild(v); $('thSkip').addEventListener('click', finish);
   try { v.currentTime = 0; } catch (e) {}
   v.onended = v.onerror = finish;
-  v.onplaying = function () { v.onplaying = null; roar(); at(1000, sparkle); at(1500, sparkle); at(2300, cheer); at(8000, finish); };
+  v.onplaying = function () { v.onplaying = null; at(8000, finish); hush = Theater.playTune(v.currentTime); if (!hush) { roar(); at(1000, sparkle); at(1500, sparkle); at(2300, cheer); } };
   at(4000, function () { if (v.onplaying) finish(); }); // 影片播不動（網路慢、省電模式）就直接看星星
   var p = v.play(); if (p && p.catch) p.catch(function () {});
 };
@@ -3036,7 +3049,7 @@ Gen.go = function (id) {
   openModal('✨ ' + t.name, '<div class="game-area" id="ga"><div class="gen-load"><span class="gen-wand">🪄</span><div class="gen-pics">' + ws.map(function (w) { return '<span>' + vis(w, true) + '</span>'; }).join('') + '</div><b>故事變變變…</b></div></div>');
   var my = ++Theater.seq; modalCleanup = function () { Theater.seq++; };
   sparkle();
-  var kind = Gen.turn++ % 2 ? 'car' : 'magic', film = window.TheaterFilm; if (film) film.unlock(kind); // 要在點擊當下先解鎖影片
+  var kind = Gen.turn++ % 2 ? 'car' : 'magic', film = window.TheaterFilm; if (film) { film.unlock(kind); Theater.tune(); } // 要在點擊當下先解鎖影片
   var builtin = BUILTIN_THEMES.indexOf(t) >= 0, wait = function (p, ms) { return Promise.race([p, new Promise(function (r) { setTimeout(r, ms); })]); };
   var base = (VPack.loading || Promise.resolve()).then(function () {
     if (VPack.state !== 'ready') return; // 沒有語音包：改用系統語音
