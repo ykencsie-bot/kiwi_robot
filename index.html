@@ -265,6 +265,7 @@ input[type=file]{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:
 .th-tile small{display:block;font-size:12px;color:var(--muted);padding:2px 10px 10px}
 .th-stage{position:relative;border-radius:20px;overflow:hidden;background:#000;aspect-ratio:16/9;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .th-stage video{display:block;width:100%;height:100%;object-fit:cover}
+.th-reward{align-self:center;height:min(66vh,calc((100vw - 32px)*16/9));aspect-ratio:9/16;max-width:100%;border-radius:20px;overflow:hidden;background:#8fa3b0;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:thRw .35s ease-out}.th-reward video{display:block;width:100%;height:100%;object-fit:cover}@keyframes thRw{from{transform:scale(.7);opacity:0}}
 .th-live{position:absolute;inset:0;background:#241a3d}.th-live canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
 .th-live{container-type:size}.fm{position:absolute;inset:0;overflow:hidden}.fm-cam{position:absolute;inset:0;will-change:transform}
 .th-stage video.fm-v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -2794,7 +2795,7 @@ Theater.play = function (id, lesson) { // lesson：直接從後面的教學開�
   if (lesson && ep.lesson_start) { ep.scenes.forEach(function (s, i) { if (s.end <= ep.lesson_start) G.asked[i] = 1; });
     var jump = function () { try { v.currentTime = ep.lesson_start + 0.02; } catch (e) {} }; if (ep.live || v.readyState >= 1) jump(); else v.addEventListener('loadedmetadata', jump, { once: true }); }
   modalCleanup = function () { Theater.seq++; cancelAnimationFrame(Theater.raf); if (ep.live) return v.destroy(); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} };
-  v.addEventListener('ended', function () { if (my === Theater.seq) Theater.end(); });
+  v.addEventListener('ended', function () { if (my === Theater.seq) Theater.reward(); });
   v.addEventListener('error', function () { if (my !== Theater.seq) return; diag('🎬 影片錯誤：' + (v.error && v.error.code)); toast('📶 影片載入失敗，請檢查網路後再試一次'); });
   ['play', 'pause'].forEach(function (n) { v.addEventListener(n, function () { if (my === Theater.seq) Theater.ui(); }); });
   (function loop() { if (my !== Theater.seq) return; if (ep.live) { var now = performance.now(); v.tick(Math.min(0.1, (now - last) / 1000)); last = now; if (my !== Theater.seq) return; } Theater.tick(v); Theater.raf = requestAnimationFrame(loop); })();
@@ -2878,6 +2879,23 @@ Theater.result = function (i, score) {
       var ls = G.ep.scenes[i].lines, ln = ls[ls.length - 1]; G.asked[i] = 0; G.line = null; G.v.currentTime = Math.max(0, ln.start - 0.15); Theater.resume();
     }, 3000);
   }
+};
+// Oliver 上完整堂課的獎勵：警車變身成英雄，播完（或按跳過）才到星星畫面
+Theater.reward = function () {
+  var v = G.ep.live && window.TheaterFilm && TheaterFilm.reward ? TheaterFilm.reward() : null, my = Theater.seq, done = false, to = [];
+  if (!v) return Theater.end();
+  var stop = function () { to.forEach(clearTimeout); try { v.pause(); } catch (e) {} v.onended = v.onerror = v.onplaying = null; };
+  var finish = function () { if (done) return; done = true; stop(); if (my === Theater.seq) Theater.end(); };
+  var at = function (ms, f) { to.push(setTimeout(function () { if (my === Theater.seq && !done) f(); }, ms)); };
+  G.state = 'reward'; var clean = modalCleanup;
+  modalCleanup = function () { modalCleanup = null; done = true; stop(); if (clean) clean(); };
+  $('ga').innerHTML = '<div class="th-reward" id="thReward"></div><button class="big-btn" id="thSkip">⏭️ 看我的星星</button>';
+  $('thReward').appendChild(v); $('thSkip').addEventListener('click', finish);
+  try { v.currentTime = 0; } catch (e) {}
+  v.onended = v.onerror = finish;
+  v.onplaying = function () { v.onplaying = null; roar(); at(1000, sparkle); at(1500, sparkle); at(2300, cheer); at(8000, finish); };
+  at(4000, function () { if (v.onplaying) finish(); }); // 影片播不動（網路慢、省電模式）就直接看星星
+  var p = v.play(); if (p && p.catch) p.catch(function () {});
 };
 Theater.end = function () {
   var ep = G.ep, asks = [], rate = G.rate || {};

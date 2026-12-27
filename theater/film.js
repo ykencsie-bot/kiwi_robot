@@ -7,12 +7,14 @@
   function video(f) {
     if (pool[f]) return pool[f];
     var v = document.createElement('video');
-    v.muted = true; v.loop = !/morph$/.test(f); v.playsInline = true; v.preload = 'auto'; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.disableRemotePlayback = true;
+    v.muted = true; v.loop = !/morph$|reward$/.test(f); v.playsInline = true; v.preload = 'auto'; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.disableRemotePlayback = true;
     v.poster = DIR + f + '.jpg'; v.src = DIR + f + '.mp4'; v.className = 'fm-v'; return (pool[f] = v);
   }
   function play(v) { try { var p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
   // 在點擊的當下先叫一次 play，iPhone 之後才准我們自己切換影片
-  function unlock(kind) { files(kind).forEach(function (f) { var v = video(f); play(v); }); }
+  function unlock(kind) { files(kind).forEach(function (f) { play(video(f)); }); play(video('reward')); }
+  // 上完課的獎勵動畫（警車變身英雄）：一開始就在背景下載，不讓故事等它
+  function reward() { var v = video('reward'); v.className = ''; v.removeAttribute('style'); return v; }
   function image(src) { return new Promise(function (r) { var i = new Image(); i.onload = i.onerror = r; i.src = src; }); }
   function load(kind) {
     return Promise.all(files(kind).map(function (f) {
@@ -26,6 +28,7 @@
     root.innerHTML = '<div class="fm-cam"></div><div class="fm-prop">' + (car ? '<img src="' + DIR + 'car.webp" alt="">' : '<img class="shut" src="' + DIR + 'box_closed.webp" alt=""><img class="open" src="' + DIR + 'box_open.webp" alt="">') + '</div><div class="fm-glow"></div><div class="fm-cards"></div><div class="fm-board"><b></b><div class="fm-pic"></div></div><div class="fm-fx"></div>';
     host.appendChild(root);
     var q = function (s) { return root.querySelector(s); }, cam = q('.fm-cam'), prop = q('.fm-prop'), glow = q('.fm-glow'), cards = q('.fm-cards'), board = q('.fm-board'), word = q('.fm-board b'), bpic = q('.fm-pic'), fx = q('.fm-fx');
+    try { video('reward').pause(); } catch (e) {}
     all.forEach(function (f) { var v = video(f); v.style.opacity = 0; try { v.pause(); } catch (e) {} cam.appendChild(v); });
     var html = {}, setHTML = function (el, k, h) { if (html[k] !== h) { html[k] = h; el.innerHTML = h; } }, cls = function (el, c) { if (el.className !== c) el.className = c; };
     var card = function (i) { var w = ep.target_words[i]; return '<span class="fm-card' + (w.img || w.emo !== '🔤' ? '' : ' txt') + '" data-action="th-bub" data-i="' + i + '" role="button" aria-label="' + esc(w.en) + '">' + pic(w) + '</span>'; };
@@ -68,5 +71,5 @@
       dispose: function () { dead = true; all.forEach(function (f) { try { pool[f].pause(); } catch (e) {} pool[f].remove(); }); root.remove(); }
     };
   }
-  window.TheaterFilm = { unlock: unlock, load: load, create: create, files: files };
+  window.TheaterFilm = { unlock: unlock, load: load, create: create, files: files, reward: reward };
 })();
