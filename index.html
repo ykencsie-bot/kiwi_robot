@@ -1144,40 +1144,43 @@ var IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform =
 // iOS 17+：把網頁音訊設成「播放」類別，靜音開關打開時也能出聲
 function setPlaybackSession() { try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {} }
 setPlaybackSession();
+// iPhone 只認「手指放開／點擊」才准開聲音，手指剛碰到（touchstart）不算；沒成功就每次點擊再試，直到成功為止
+var mediaOK = false;
 function unlockAudio() {
   setPlaybackSession();
-  if (unlocked) return;
-  unlocked = true;
+  var first = !unlocked; unlocked = true;
+  if (mediaOK || (!first && !player.paused)) return;
   try {
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if (AC && !actx) actx = new AC();
-    if (actx) {
-      actx.resume && actx.resume();
-      var buf = actx.createBuffer(1, 1, 22050), src = actx.createBufferSource();
-      src.buffer = buf; src.connect(actx.destination); src.start(0);
-    }
+    player.muted = false; player.src = SILENT_WAV; // 不能用 muted：靜音播放成功不代表之後能出聲
+    var mine = player.src, p = player.play();
+    if (p && p.then) p.then(function () { mediaOK = true; if (player.src === mine) player.pause(); }, function () {});
   } catch (e) {}
   try {
-    player.src = SILENT_WAV; player.muted = true;
-    var p = player.play(); if (p && p.catch) p.catch(function () {});
-    player.pause(); player.muted = false;
+    if (window.speechSynthesis && !speechSynthesis.speaking && !speechSynthesis.pending) { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }
   } catch (e) {}
-  try {
-    if (window.speechSynthesis) { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }
-  } catch (e) {}
-  setVoiceStat('音訊已解鎖 ✅');
+  if (first) setVoiceStat('音訊已解鎖 ✅');
 }
-document.addEventListener('touchstart', unlockAudio, { once: true, passive: true, capture: true });
-document.addEventListener('pointerdown', unlockAudio, { once: true, capture: true });
-document.addEventListener('click', unlockAudio, { once: true, capture: true });
+['touchend', 'click', 'keydown'].forEach(function (ev) { document.addEventListener(ev, unlockAudio, { passive: true, capture: true }); });
 // iPhone 會在鎖屏、切 App、來電、播影片或用完麥克風後把網頁音訊暫停（interrupted / suspended），
 // 而且只有在使用者點一下的當下才准恢復。以前只在第一次點擊時解鎖一次，之後音訊一被暫停就再也沒聲音。
 // 現在每次點擊、回到畫面時都檢查一次，被暫停就叫醒，被關掉就重開。
+// 另一種情況：iPhone 說音訊「播放中」，其實時鐘停住、完全沒聲音 → 整個重開。
+var clockMark = null;
+function audioFrozen() {
+  if (!actx || actx.state !== 'running') { clockMark = null; return false; }
+  var now = performance.now(), t = actx.currentTime, m = clockMark;
+  if (!m || m.a !== actx) { clockMark = { a: actx, t: t, at: now }; return false; }
+  if (now - m.at < 400) return false;
+  clockMark = { a: actx, t: t, at: now };
+  return t - m.t < 0.01;
+}
 function audioWake() {
   if (!unlocked) return;
   setPlaybackSession();
   try {
-    if (actx && actx.state === 'closed') { actx = null; noiseBuf = null; loops = {}; }
+    var frozen = audioFrozen();
+    if (frozen) { diag('🔈 音訊卡住（顯示播放中但沒有聲音），已重開'); try { var cp = actx.close(); if (cp && cp.catch) cp.catch(function () {}); } catch (e) {} }
+    if (actx && (frozen || actx.state === 'closed')) { actx = null; noiseBuf = null; loops = {}; VPack.srcs = []; clockMark = null; }
     var a = ac();
     if (a && a.state !== 'running') {
       var p = a.resume && a.resume(); if (p && p.catch) p.catch(function () {});
@@ -1213,7 +1216,11 @@ if (window.speechSynthesis) { pickVoice(); try { speechSynthesis.onvoiceschanged
 var SPEAK_RATE = { sys: 0.85, pack: 1 };
 // 慢速重聽（約 0.75x）
 function speakSlow(text) { SPEAK_RATE.sys = 0.64; SPEAK_RATE.pack = 0.78; try { speak(text); } finally { setTimeout(function () { SPEAK_RATE.sys = 0.85; SPEAK_RATE.pack = 1; }, 50); } }
+// 每次 speak() 算一輪；這一輪已經有聲音出來，或已換下一句，就不要再補播
+var Say = { id: 0, heard: 0 };
+function sayOver(id) { return id !== Say.id || Say.heard === id; }
 function speakSystem(t, noFallback) {
+  var id = Say.id;
   if (!window.speechSynthesis) { setVoiceStat('❌ 此瀏覽器沒有系統語音'); return false; }
   try {
     setPlaybackSession();
@@ -1221,13 +1228,13 @@ function speakSystem(t, noFallback) {
     speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance(t), started = false;
     u.lang = 'en-US'; u.rate = SPEAK_RATE.sys; u.pitch = 1.05; if (enVoice) u.voice = enVoice;
-    u.onstart = function () { started = true; setVoiceStat('🗣️ 系統語音：「' + t + '」' + (IS_IOS ? '（沒聽到？請關掉靜音、調大音量）' : '')); };
-    u.onerror = function (e) { started = true; setVoiceStat('❌ 系統語音錯誤：' + (e.error || '?')); if (!noFallback) cloudBackup(t); else speakPack(t, false); };
+    u.onstart = function () { started = true; if (id === Say.id) Say.heard = id; setVoiceStat('🗣️ 系統語音：「' + t + '」' + (IS_IOS ? '（沒聽到？請關掉靜音、調大音量）' : '')); };
+    u.onerror = function (e) { started = true; if (sayOver(id)) return; setVoiceStat('❌ 系統語音錯誤：' + (e.error || '?')); if (!noFallback) cloudBackup(t); else speakPack(t, false); };
     var go = function () { try { speechSynthesis.resume && speechSynthesis.resume(); } catch (e) {} speechSynthesis.speak(u); };
     if (busy) setTimeout(go, 120); else go(); // iOS：cancel 後立刻 speak 有時會被吃掉
     setVoiceStat('⏳ 系統語音準備中…');
     setTimeout(function () {
-      if (started) return;
+      if (started || sayOver(id)) return;
       var nv = (speechSynthesis.getVoices() || []).length;
       setVoiceStat('❌「' + t + '」系統語音沒有出聲' + (nv ? '' : '（這個環境沒有語音包）') + '〔內建:' + VPack.state + '/' + Object.keys(VPack.map).length + '・Claude:' + (ClaudeTTS.t ? '有' : '無') + '〕' + (noFallback ? '' : '，改試雲端語音…'));
       if (!noFallback) cloudBackup(t); else if (speakPack(t, false)) setVoiceStat('🎧 其他語音都沒出聲，改用內建語音（缺少的字會略過）');
@@ -1236,13 +1243,16 @@ function speakSystem(t, noFallback) {
   } catch (e) { setVoiceStat('❌ 系統語音失敗'); return false; }
 }
 function cloudBackup(t) {
+  var id = Say.id;
   speakCloud(t).then(function () { setVoiceStat('☁️ 已改用雲端語音：「' + t + '」'); }, function (why) {
+    if (sayOver(id)) return;
     if (speakPack(t, false)) return setVoiceStat('🎧 其他語音都沒出聲，改用內建語音（缺少的字會略過）');
     setVoiceStat('❌ 系統與雲端語音都沒有聲音（' + why + '）。請把 iPhone 靜音開關撥開、音量調大，或改用 Safari 開啟。');
   });
 }
 var speakSeq = 0;
 function speakCloud(t) {
+  var id = Say.id;
   return new Promise(function (resolve, reject) {
     var my = ++speakSeq, done = false;
     var url = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en-US&ttsspeed=0.8&q=' + encodeURIComponent(t);
@@ -1251,7 +1261,7 @@ function speakCloud(t) {
       player.removeEventListener('playing', onPlay); player.removeEventListener('error', onErr);
       if (ok) resolve(); else { try { player.pause(); } catch (e) {} reject(why); }
     }
-    function onPlay() { if (my === speakSeq) fin(true); }
+    function onPlay() { if (my === speakSeq) { if (id === Say.id) Say.heard = id; fin(true); } }
     function onErr() { fin(false, '網路或來源錯誤'); }
     var tm = setTimeout(function () { fin(false, '逾時'); }, 2500);
     player.addEventListener('playing', onPlay); player.addEventListener('error', onErr);
@@ -1292,14 +1302,15 @@ function vtrim() {
   for (var i = 0; i < list.length - 1 && VPack.cacheSec > VPACK_CACHE_SEC; i++) { list[i].buf = null; VPack.cacheSec -= list[i].sec; }
 }
 function loadPack2() {
-  if (!VPack.p2) VPack.p2 = loadPackFile('pack2').then(function (n2) { VPack.p2ok = true; diag('🎧 第二批常用字語音已載入（' + n2 + ' 段）'); }, function (e) { VPack.p2ok = false; diag('🎧 第二批語音載入失敗：' + ((e && e.message) || e)); });
+  if (!VPack.p2) VPack.p2 = loadPackFile('pack2').then(function (n2) { VPack.p2ok = true; diag('🎧 第二批常用字語音已載入（' + n2 + ' 段）'); }, function (e) { VPack.p2ok = false; VPack.p2 = null; VPack.p2At = Date.now(); diag('🎧 第二批語音載入失敗：' + ((e && e.message) || e)); });
   return VPack.p2;
 }
 function loadVoicePack() {
   if (VPack.state !== 'idle') return VPack.loading || Promise.resolve();
   var ctx = ac(); if (!ctx || !window.fetch) { VPack.state = 'none'; return Promise.resolve(); }
   VPack.state = 'loading';
-  VPack.loading = loadPackFile('pack').then(function (n) {
+  VPack.first = loadPackFile('pack');
+  VPack.loading = VPack.first.then(function (n) {
     // pack3：新增 RPG 場景的整句語音（同一個 Kokoro af_heart 聲音）；載入失敗不影響
     return loadPackFile('pack3').then(function (n3) { return n + n3; }, function () { return n; });
   }).then(function (n) {
@@ -1307,7 +1318,7 @@ function loadVoicePack() {
     return loadPackFile('pack4').then(function (n4) { return n + n4; }, function () { return n; });
   }).then(function (n) {
     VPack.state = 'ready'; diag('🎧 內建語音包已載入（' + n + ' 段）');
-  }).catch(function (e) { VPack.state = 'none'; diag('🎧 沒有內建語音包：' + (e && e.message || e)); });
+  }).catch(function (e) { VPack.state = 'none'; VPack.chunks = []; VPack.map = {}; VPack.cacheSec = 0; VPack.failAt = Date.now(); diag('🎧 沒有內建語音包：' + (e && e.message || e)); });
   return VPack.loading;
 }
 // 把一句話拆成語音包裡有的片段（整句優先，其次最長的詞組）
@@ -1325,9 +1336,10 @@ function vplan(t) {
 }
 function speakPack(t, strict) {
   var my = ++VPack.req;
-  if (VPack.state !== 'ready') return false;
+  if (!VPack.chunks.length) return false; // 第一包到了就能用，不必等全部下載完
   var plan = vplan(t); if (!plan || (strict && VPack.lastMiss)) return false;
   var ctx = ac(); if (!ctx) return false;
+  Say.heard = Say.id;
   setPlaybackSession();
   try { if (ctx.state !== 'running' && ctx.resume) ctx.resume(); } catch (e) {}
   VPack.srcs.forEach(function (s) { try { s.stop(); } catch (e) {} }); VPack.srcs = [];
@@ -1336,7 +1348,7 @@ function speakPack(t, strict) {
   var rate = SPEAK_RATE.pack, ready = plan.every(function (c) { return VPack.chunks[c[2]].buf; });
   if (ready) vplay(t, plan, plan.map(function (c) { var ch = VPack.chunks[c[2]]; ch.used = ++VPack.tick; return ch.buf; }), rate, ctx);
   else Promise.all(plan.map(function (c) { return vchunk(c[2]); })).then(function (bufs) { if (my === VPack.req) vplay(t, plan, bufs, rate, ctx); },
-    function (e) { diag('🎧 語音段落解碼失敗：' + ((e && e.message) || e)); if (my === VPack.req) speakFallback(t); });
+    function (e) { diag('🎧 語音段落解碼失敗：' + ((e && e.message) || e)); if (my === VPack.req) { Say.heard = 0; speakFallback(t); } });
   return true;
 }
 function vplay(t, plan, bufs, rate, ctx) {
@@ -1353,7 +1365,7 @@ function vplay(t, plan, bufs, rate, ctx) {
     setTimeout(function () {
       if (ctx.state === 'running' || VPack.srcs !== mine) return;
       mine.forEach(function (s) { try { s.stop(); } catch (e) {} }); VPack.srcs = [];
-      diag('🎧 內建語音卡住（' + ctx.state + '），改用其他語音'); speakFallback(t);
+      diag('🎧 內建語音卡住（' + ctx.state + '），改用其他語音'); Say.heard = 0; speakFallback(t);
     }, 600);
   }
   return true;
@@ -1361,17 +1373,20 @@ function vplay(t, plan, bufs, rate, ctx) {
 function speak(text) {
   var t = normalizeForSpeech(text);
   if (!t) return;
+  var id = ++Say.id, t0 = Date.now();
   // 只有每個字都有預錄才用內建語音；缺字時整句改用其他語音（以前會直接跳過缺的字，聽起來像沒說完）
   if (speakPack(t, true)) return;
-  var my = VPack.req, done = false;
-  var go = function (tryPack) { if (done || my !== VPack.req) return; done = true; if (!(tryPack && speakPack(t, true))) speakFallback(t); };
-  if (VPack.state === 'ready' && !VPack.p2ok && VPack.p2ok !== false) {
-    // 第二批常用字還沒下載完：最多等 1.5 秒，等不到先用其他語音，不讓角色沉默
-    setVoiceStat('⏳ 載入常用字語音中…');
-    loadPack2().then(function () { go(true); }); setTimeout(function () { go(false); }, 1500); return;
-  }
-  if (VPack.state === 'loading') { VPack.loading.then(function () { go(true); }); setTimeout(function () { go(false); }, 2500); return; }
-  speakFallback(t);
+  // 語音包還在下載：先等一下，等不到就試其他語音；iPhone 常常兩種都不出聲，所以下載好時若還沒出過聲就補播
+  if (VPack.state === 'none' && Date.now() - (VPack.failAt || 0) > 3000) VPack.state = 'idle'; // 上次下載失敗：再試
+  if (VPack.state === 'idle') loadVoicePack();
+  var p2 = VPack.p2ok === true || (VPack.p2ok === false && Date.now() - VPack.p2At < 3000) ? null : VPack.p2ok === false || VPack.state === 'ready' || VPack.p2 ? loadPack2 : null;
+  if (VPack.state !== 'loading' && !p2) { speakFallback(t); return; }
+  setVoiceStat('⏳ 語音下載中…');
+  if (!VPack.told) { VPack.told = true; toast('🔊 聲音下載中，請等一下…'); }
+  var late = function () { if (!sayOver(id) && Date.now() - t0 < 20000) return speakPack(t, true); return true; };
+  var first = VPack.state === 'loading' ? VPack.first.then(function () { return late() || VPack.loading.then(late); }, function () { return false; }) : Promise.resolve(false);
+  first.then(function (said) { if (!said && VPack.state === 'ready') return loadPack2().then(late); });
+  setTimeout(function () { if (!sayOver(id)) speakFallback(t); }, VPack.state === 'loading' ? 2500 : 1500);
 }
 var ClaudeTTS = { t: null, tried: false };
 function claudeTtsInit() {
@@ -1381,17 +1396,19 @@ function claudeTtsInit() {
 }
 function speakFallback(t) {
   if (ClaudeTTS.t) {
-    ClaudeTTS.t.speak(t, { language: 'en', rate: 0.85 }).then(function () {}, function (e) { setVoiceStat('↪️ Claude 語音失敗（' + ((e && e.code) || '?') + '），改用其他語音'); speakFallback2(t); });
+    var id = Say.id; Say.heard = id;
+    ClaudeTTS.t.speak(t, { language: 'en', rate: 0.85 }).then(function () {}, function (e) { if (id !== Say.id) return; Say.heard = 0; setVoiceStat('↪️ Claude 語音失敗（' + ((e && e.code) || '?') + '），改用其他語音'); speakFallback2(t); });
     setVoiceStat('🗣️ Claude 語音：「' + t + '」'); return;
   }
   speakFallback2(t);
 }
 function speakFallback2(t) {
-  var mode = S.voiceEngine;
+  var mode = S.voiceEngine, id = Say.id;
   if (mode === 'system') { speakSystem(t); return; }
   if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) {}
   speakCloud(t).then(function () { setVoiceStat('☁️ 雲端語音：「' + t + '」'); })
     .catch(function (why) {
+      if (sayOver(id)) return;
       if (mode === 'cloud') { setVoiceStat('❌ 雲端失敗（' + why + '）— 可改用雙通道'); boing(); }
       else { speakSystem(t, true); setTimeout(function () { if (/沒有出聲|錯誤/.test(voiceStat)) setVoiceStat(voiceStat + '；雲端也失敗（' + why + '）'); }, 2400); }
     });
@@ -2526,7 +2543,7 @@ Pron.blocked = function () {
     '<div class="pron-row"><button class="big-btn" data-action="pron-listen">🔊 先聽標準發音</button></div>';
 };
 Pron.stopAudio = function () {
-  VPack.req++; // 還在解壓的語音不要在錄音時才冒出來
+  VPack.req++; Say.id++; // 還在解壓的語音不要在錄音時才冒出來
   if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) {}
   try { VPack.srcs.forEach(function (s) { try { s.stop(); } catch (e) {} }); VPack.srcs = []; } catch (e) {}
   try { player.pause(); } catch (e) {}
